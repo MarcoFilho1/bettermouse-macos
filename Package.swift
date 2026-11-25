@@ -4,11 +4,26 @@ import PackageDescription
 let package = Package(
     name: "bettermouse",
     platforms: [.macOS(.v14)],
+    products: [
+        .executable(name: "BetterMouse", targets: ["BetterMouse"]),
+    ],
     targets: [
         .executableTarget(
             name: "spike-phases",
             path: "Sources/spike-phases",
             swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        // Núcleo puro (Foundation apenas): Swift 6 com concorrência estrita.
+        .target(name: "BetterMouseCore", path: "Sources/BetterMouseCore"),
+        .executableTarget(
+            name: "BetterMouse",
+            dependencies: ["BetterMouseCore"],
+            path: "Sources/BetterMouse"
+        ),
+        .testTarget(
+            name: "BetterMouseCoreTests",
+            dependencies: ["BetterMouseCore"],
+            path: "Tests/BetterMouseCoreTests"
         ),
     ]
 )
