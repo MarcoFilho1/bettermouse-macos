@@ -5,13 +5,20 @@ Este spike é descartável. Ele responde a uma pergunta: rolagem "contínua sem 
 ## O que o spike faz
 
 - Abre um event tap de sessão para `scrollWheel` e `leftMouseDown`.
-- Troca cada passo discreto da roda por 12 eventos de 100/12 px em cerca de 150 ms.
-- Marca os eventos próprios com `eventSourceUserData = 0x424D` e ignora esses eventos no tap.
-- Modo `nophase`: `continuous = 1`, sem `scrollPhase` e sem `momentumPhase`. Igual ao LinearMouse com bouncing desligado.
-- Modo `phased`: `began` no 1.º evento, `changed` nos seguintes, `ended` com delta 0 no fim.
-- No modo `phased`, se você clicar com a animação viva, o spike envia `ended` antes e só depois devolve o clique.
-- Os eventos de gesto auxiliares (companion) NÃO foram implementados. Só há eventos de rolagem com fase.
+- Troca cada passo discreto da roda por uma animação que copia o fluxo do LinearMouse 0.11.2 (gravado com um gravador só de escuta).
+- O movimento agora é o mesmo nos 3 modos: eventos a cada 8 ms, cerca de 110 px por passo, decaimento exponencial com constante de tempo de 120 ms.
+- A cauda segue até o delta fixo ficar menor que 0.05. O delta de ponto é o inteiro truncado do fixo. Por isso a cauda tem ponto 0 com fixo fracionário.
+- Passos da roda durante a cauda somam à distância que falta.
+- Os eventos próprios levam `eventSourceUserData = 0x424D` e o tap os ignora.
+- `nophase`: `continuous = 1`, sem `scrollPhase`, sem `momentumPhase`. O clique NÃO para o fluxo. Cópia fiel do LinearMouse. Esperado: o bug volta.
+- `phased`: `began`, `changed` e `ended`. Em qualquer clique com a animação viva, o spike para a animação, envia `ended` com delta 0 e só depois devolve o clique. Esperado: sem bug.
+- `phased-noclick`: com fases, mas o clique NÃO para nem encerra nada. Isola se as fases bastam ou se a regra do clique é necessária.
+- Eventos de gesto auxiliares (companion) NÃO foram implementados.
 - Auxílio de depuração: no máximo 1 vez por segundo, o spike imprime o delta de linha Y do passo da roda e `isDirectionInvertedFromDevice`.
+
+## Rodada 1
+
+Os dois modos antigos (`nophase` e `phased`) não mostraram bug. O spike antigo parava a animação após 150 ms e não copiava o LinearMouse.
 
 ## Antes de começar
 
@@ -28,23 +35,19 @@ cd ~/Desktop/things/bettermouse-macos
 swift build --product spike-phases
 ```
 
-Rode o modo sem fase (padrão: 120 s; mude com `--seconds N`):
+Rode os 3 modos, um de cada vez (padrão: 120 s; mude com `--seconds N`):
 
 ```
 .build/debug/spike-phases --mode nophase --seconds 120
-```
-
-Rode o modo com fase:
-
-```
 .build/debug/spike-phases --mode phased --seconds 120
+.build/debug/spike-phases --mode phased-noclick --seconds 120
 ```
 
 Ctrl+C encerra o spike.
 
 ## Procedimento (20 cliques no WhatsApp)
 
-Faça o procedimento uma vez para cada modo.
+Faça o procedimento uma vez para cada um dos 3 modos.
 
 1. Rode o spike no modo desejado.
 2. Abra o WhatsApp numa conversa longa.
@@ -73,3 +76,4 @@ Faça o procedimento uma vez para cada modo.
 |------|-------------------------|------------------|-------------|
 | nophase |  |  |  |
 | phased |  |  |  |
+| phased-noclick |  |  |  |

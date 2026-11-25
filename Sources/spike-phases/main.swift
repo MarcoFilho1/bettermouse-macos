@@ -4,10 +4,10 @@ import AppKit
 import CoreGraphics
 
 let ownMarker: Int64 = 0x424D
-let pulses = 12
-let totalPx = 100.0
-let stepPx = totalPx / Double(pulses)
-let interval = 0.150 / Double(pulses)
+let notchPx = 110.0          // distância total por passo da roda
+let interval = 0.008         // cadência de 8 ms, igual ao LinearMouse
+let tau = 0.120              // constante de tempo do decaimento exponencial
+let stopBelow = 0.05         // a cauda acaba quando |delta fixo| < 0.05
 
 var mode = "nophase"
 var seconds = 120.0
@@ -16,56 +16,61 @@ while !args.isEmpty {
     let a = args.removeFirst()
     if a == "--mode", !args.isEmpty { mode = args.removeFirst() }
     else if a == "--seconds", !args.isEmpty { seconds = Double(args.removeFirst()) ?? 120 }
-    else { print("uso: spike-phases --mode nophase|phased [--seconds N]"); exit(2) }
+    else { print("uso: spike-phases --mode nophase|phased|phased-noclick [--seconds N]"); exit(2) }
 }
-guard mode == "nophase" || mode == "phased" else { print("modo inválido: \(mode)"); exit(2) }
-let phased = mode == "phased"
+guard ["nophase", "phased", "phased-noclick"].contains(mode) else { print("modo inválido: \(mode)"); exit(2) }
+let usesPhases = mode != "nophase"
+let clickStops = mode == "phased"
 
 // Estado da animação
-var remaining = 0          // pulsos que faltam
-var sign = 1.0
-var gestureOpen = false    // só no modo phased
+var remaining = 0.0        // distância (px) ainda por entregar
+var gestureOpen = false
 var timer: Timer?
 var lastDebug = Date.distantPast
 
-func post(delta: Double, phase: CGScrollPhase?) {
+func post(fixed: Double, phase: CGScrollPhase?) {
     guard let ev = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
                            wheel1: 0, wheel2: 0, wheel3: 0) else { return }
+    let point = fixed.rounded(.towardZero)   // cauda: ponto 0 com fixo fracionário
     ev.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
-    ev.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: delta)
-    ev.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: delta)
-    ev.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: Int64(delta.rounded(.towardZero)))
+    ev.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: fixed)
+    ev.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: point)
+    ev.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: Int64(point))
     if let phase { ev.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue)) }
     ev.setIntegerValueField(.eventSourceUserData, value: ownMarker)
     ev.post(tap: .cgSessionEventTap)
 }
 
-func endGesture() {
-    timer?.invalidate(); timer = nil
-    remaining = 0
-    if phased && gestureOpen {
-        post(delta: 0, phase: .ended)
+func closeGesture() {
+    if usesPhases && gestureOpen {
+        post(fixed: 0, phase: .ended)
         gestureOpen = false
     }
 }
 
+func stopAnimation() {
+    timer?.invalidate(); timer = nil
+    remaining = 0
+    closeGesture()
+}
+
 func tick() {
-    if remaining > 0 {
-        remaining -= 1
-        if phased {
-            post(delta: sign * stepPx, phase: gestureOpen ? .changed : .began)
-            gestureOpen = true
-        } else {
-            post(delta: sign * stepPx, phase: nil)
-        }
+    let step = remaining * (1 - exp(-interval / tau))
+    if abs(step) < stopBelow {
+        stopAnimation()
+        return
+    }
+    remaining -= step
+    if usesPhases {
+        post(fixed: step, phase: gestureOpen ? .changed : .began)
+        gestureOpen = true
     } else {
-        endGesture()
+        post(fixed: step, phase: nil)
     }
 }
 
-func startOrExtend(sign s: Double) {
-    sign = s
-    remaining += pulses
+func addNotch(sign: Double) {
+    remaining += sign * notchPx
     if timer == nil {
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in tick() }
     }
@@ -76,7 +81,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput { return Unmanaged.passUnretained(event) }
     if event.getIntegerValueField(.eventSourceUserData) == ownMarker { return Unmanaged.passUnretained(event) }
     if type == .leftMouseDown {
-        if remaining > 0 || gestureOpen { endGesture() }
+        if clickStops, timer != nil || gestureOpen { stopAnimation() }
         return Unmanaged.passUnretained(event)
     }
     if type == .scrollWheel {
@@ -90,7 +95,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
             print("roda: lineDeltaY=\(line) isDirectionInvertedFromDevice=\(String(describing: inv))")
         }
         if line == 0 { return Unmanaged.passUnretained(event) }
-        startOrExtend(sign: line > 0 ? 1 : -1)
+        addNotch(sign: line > 0 ? 1 : -1)
         return nil
     }
     return Unmanaged.passUnretained(event)
@@ -108,12 +113,12 @@ CGEvent.tapEnable(tap: tap, enable: true)
 print("spike-phases: modo=\(mode), \(Int(seconds)) s. Role a roda. Ctrl+C para sair.")
 
 DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
-    endGesture()
+    stopAnimation()
     print("tempo acabou; saindo.")
     exit(0)
 }
 signal(SIGINT, SIG_IGN)
 let sigSrc = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
-sigSrc.setEventHandler { endGesture(); print("saindo."); exit(0) }
+sigSrc.setEventHandler { stopAnimation(); print("saindo."); exit(0) }
 sigSrc.resume()
 CFRunLoopRun()
