@@ -15,6 +15,15 @@ let package = Package(
         ),
         // Núcleo puro (Foundation apenas): Swift 6 com concorrência estrita.
         .target(name: "BetterMouseCore", path: "Sources/BetterMouseCore"),
+        // Cabeçalho SPI do IOKit (usado pela Tarefa 7).
+        .target(name: "BetterMouseSPI", path: "Sources/BetterMouseSystem/SPI", publicHeadersPath: "."),
+        .target(
+            name: "BetterMouseSystem",
+            dependencies: ["BetterMouseCore", "BetterMouseSPI"],
+            path: "Sources/BetterMouseSystem",
+            exclude: ["SPI"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .executableTarget(
             name: "BetterMouse",
             dependencies: ["BetterMouseCore"],
@@ -24,6 +33,12 @@ let package = Package(
             name: "BetterMouseCoreTests",
             dependencies: ["BetterMouseCore"],
             path: "Tests/BetterMouseCoreTests"
+        ),
+        .testTarget(
+            name: "BetterMouseSystemTests",
+            dependencies: ["BetterMouseSystem", "BetterMouseCore"],
+            path: "Tests/BetterMouseSystemTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]
 )
