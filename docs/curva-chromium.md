@@ -22,5 +22,5 @@ Fontes lidas em 2026-11-25 (ramo `main` do Chromium):
 
 - `ScrollSettings.pixelsPerLine = 100/3` e `linesPerStep = 3` (100 px por passo).
 - `ScrollSettings.durationMs = 200` é a duração configurada para distância curta (≤ 120 px). `ChromiumWindowsCurve.durationFactor(forDistance:)` multiplica esse valor por 1,0 (≤ 120 px) até 0,5 (≥ 480 px). Assim o padrão reproduz 12 → 6 frames. `LinearCurve` usa o valor sem fator.
-- Simplificação: no novo passo, o animador reinicia o trecho da posição atual (como o Chromium), mas não preserva a velocidade inicial da bezier.
+- Novo passo durante a animação (port de `UpdateTarget`, `EaseInOutWithInitialSlope`, `CalculateVelocity` e `VelocityBasedDurationBound`, no mesmo `.cc`): o novo trecho parte da posição atual. A velocidade atual v (px/ms) vira a inclinação inicial da nova bezier: primeiro ponto `(0.42, 0.42 * slope)` com `slope = v * novaDuração / novaDistância` (limitado a ±1000). A nova duração é `min(regra de distância, 2,5 * novaDistância / v)`; se v for ~0 ou oposta ao novo destino, vale só a regra de distância. A soma exata continua: o último frame entrega o resto até o destino.
 - O `ScrollAnimator` não conhece a curva: pergunta o fator à `ScrollCurve`.
