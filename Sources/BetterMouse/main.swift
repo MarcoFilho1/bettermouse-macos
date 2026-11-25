@@ -28,7 +28,8 @@ let engine = ScrollEngine(
     clock: FrameClock(),
     emitter: ScrollEmitter(post: { $0.post(tap: .cgSessionEventTap) })
 )
-let tap = EventTap(handler: { engine.handle($0) })
+// Eventos emitidos dentro do callback (regra do clique) saem por CGEventTapPostEvent, antes do clique.
+let tap = EventTap(handler: { event, postAhead in engine.handle(event, postAhead: postAhead) })
 let delegate = AppDelegate(engine: engine, tap: tap)
 app.delegate = delegate
 

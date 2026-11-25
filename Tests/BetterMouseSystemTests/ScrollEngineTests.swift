@@ -27,17 +27,27 @@ struct Posted { var phase: ScrollPhase; var dx: Double; var dy: Double }
 final class Rig {
     let clock = FakeClock()
     var out: [Posted] = []
+    /// Eventos enviados pelo poster do callback do tap (CGEventTapPostEvent no app).
+    var ahead: [Posted] = []
     var settings = AppSettings.initial
+
+    static func record(_ e: CGEvent, into list: inout [Posted]) {
+        guard e.type == .scrollWheel else { return }
+        let raw = e.getIntegerValueField(.scrollWheelEventScrollPhase)
+        let phase: ScrollPhase = raw == Int64(CGScrollPhase.began.rawValue) ? .began
+            : raw == Int64(CGScrollPhase.ended.rawValue) ? .ended : .changed
+        list.append(Posted(phase: phase,
+                           dx: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis2),
+                           dy: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)))
+    }
+
+    /// Chama o motor como o tap faz: com um poster que só vale durante o callback.
+    func handleInTap(_ e: CGEvent) -> CGEvent? {
+        engine.handle(e, postAhead: { [unowned self] ev in Rig.record(ev, into: &self.ahead) })
+    }
+
     lazy var engine: ScrollEngine = {
-        let emitter = ScrollEmitter(post: { [unowned self] e in
-            guard e.type == .scrollWheel else { return }
-            let raw = e.getIntegerValueField(.scrollWheelEventScrollPhase)
-            let phase: ScrollPhase = raw == Int64(CGScrollPhase.began.rawValue) ? .began
-                : raw == Int64(CGScrollPhase.ended.rawValue) ? .ended : .changed
-            self.out.append(Posted(phase: phase,
-                                   dx: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis2),
-                                   dy: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)))
-        })
+        let emitter = ScrollEmitter(post: { [unowned self] e in Rig.record(e, into: &self.out) })
         return ScrollEngine(settings: { [unowned self] in self.settings }, deviceForEvent: { nil },
                             clock: clock, emitter: emitter, now: { [unowned self] in self.clock.time })
     }()
@@ -150,6 +160,35 @@ final class Rig {
         let rig = Rig()
         let e = ScrollEmitter(post: { _ in }).makeScrollEvent(.init(phase: .began, dx: 0, dy: 5), flags: [])
         #expect(rig.engine.handle(e) === e)
+    }
+
+    @Test func clickBeforeFirstFrameCancelsAnimation() {
+        let rig = Rig()
+        _ = rig.engine.handle(Rig.wheel())
+        #expect(rig.engine.handle(Rig.mouse(.leftMouseDown)) != nil)
+        #expect(!rig.clock.isRunning)
+        rig.clock.tick(300)
+        #expect(rig.out.isEmpty)
+        #expect(!rig.clock.isRunning)
+    }
+
+    @Test func clickRuleUsesCallbackPoster() {
+        let rig = Rig()
+        _ = rig.handleInTap(Rig.wheel())
+        rig.clock.tick(40)
+        let before = rig.out.count
+        let r = rig.handleInTap(Rig.mouse(.leftMouseDown))
+        #expect(r != nil)
+        #expect(rig.ahead.last?.phase == .ended)   // ended foi pelo poster do callback
+        #expect(rig.out.count == before)           // e não pelo post normal
+    }
+
+    @Test func framesUseNormalPost() {
+        let rig = Rig()
+        _ = rig.handleInTap(Rig.wheel())
+        rig.clock.tick(300)
+        #expect(rig.ahead.isEmpty)
+        #expect(rig.out.last?.phase == .ended)
     }
 
     @Test func reenablesTapAfterTimeout() {

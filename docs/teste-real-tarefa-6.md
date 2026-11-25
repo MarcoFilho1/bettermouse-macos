@@ -19,12 +19,15 @@ ATENÇÃO: dois programas no mesmo evento dão resultado falso. Feche o LinearMo
 
 ## 2. Teste do clique no WhatsApp (20 vezes)
 
+Os testes automáticos não provam a ordem real dos eventos no macOS. Só este teste prova que o fim da rolagem chega ao WhatsApp antes do clique.
+
 1. Abra uma conversa longa no WhatsApp.
 2. Gire a roda um passo e clique numa mensagem durante a animação.
 3. Observe a tela logo depois do clique.
 4. Repita o passo 2 e o passo 3 até completar 20 vezes.
 5. Faça 5 das 20 vezes com vários passos rápidos da roda antes do clique.
-6. Anote cada vez que a tela voltar ou que o clique não funcionar.
+6. Faça 5 das 20 vezes com o clique logo junto do passo da roda, o mais rápido possível. Confirme que a página não anda depois do clique.
+7. Anote cada vez que a tela voltar ou que o clique não funcionar.
 
 ## 3. Teste da rolagem com botão segurado
 

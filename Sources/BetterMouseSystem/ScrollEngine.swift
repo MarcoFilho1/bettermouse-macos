@@ -47,10 +47,17 @@ public final class ScrollEngine {
 
     /// nil = evento engolido. Os outros casos devolvem o evento (o mesmo objeto, às vezes com a direção trocada).
     public func handle(_ event: CGEvent) -> CGEvent? {
+        handle(event, postAhead: nil)
+    }
+
+    /// Versão chamada pelo tap. `postAhead` envia um evento logo depois do tap e antes do evento devolvido
+    /// (CGEventTapPostEvent); só vale durante o callback. Os eventos emitidos aqui saem por ele.
+    public func handle(_ event: CGEvent, postAhead: ((CGEvent) -> Void)?) -> CGEvent? {
         switch event.type {
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
-            // Regra do clique: fecha o gesto aberto antes de o clique seguir.
-            if sequencer.gestureOpen { endGesture() }
+            // Regra do clique: com gesto aberto ou animação viva, para tudo e fecha o gesto antes de o clique seguir.
+            // Sem gesto aberto, interrupt() não emite nada; só os animadores e o relógio param.
+            if sequencer.gestureOpen || animating { endGesture(via: postAhead) }
             return event
         case .scrollWheel:
             return handleScroll(event)
@@ -61,13 +68,13 @@ public final class ScrollEngine {
 
     /// Fecha o gesto aberto (envia `ended`) e para o relógio. Chamar ao sair ou ao pausar.
     public func stop() {
-        endGesture()
+        endGesture(via: nil)
     }
 
-    private func endGesture() {
+    private func endGesture(via post: ((CGEvent) -> Void)?) {
         vertical.stop()
         horizontal.stop()
-        for d in sequencer.interrupt() { emitter.emit(d, flags: flags) }
+        for d in sequencer.interrupt() { emitter.emit(d, flags: flags, via: post) }
         clock.stop()
     }
 
@@ -111,14 +118,17 @@ public final class ScrollEngine {
 
     static func input(from event: CGEvent) -> ScrollInput {
         let f = event.flags
+        let continuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
+        // NSEvent só para a roda discreta: o evento contínuo (trackpad) passa direto e não precisa dele.
+        let inverted = continuous ? false : (NSEvent(cgEvent: event)?.isDirectionInvertedFromDevice ?? false)
         return ScrollInput(
-            isContinuous: event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0,
+            isContinuous: continuous,
             hasPhase: event.getIntegerValueField(.scrollWheelEventScrollPhase) != 0,
             hasMomentum: event.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0,
             isOwnEvent: event.getIntegerValueField(.eventSourceUserData) == ownEventMarker,
             lineDeltaY: Int(event.getIntegerValueField(.scrollWheelEventDeltaAxis1)),
             lineDeltaX: Int(event.getIntegerValueField(.scrollWheelEventDeltaAxis2)),
-            invertedFromDevice: NSEvent(cgEvent: event)?.isDirectionInvertedFromDevice ?? false,
+            invertedFromDevice: inverted,
             shift: f.contains(.maskShift), command: f.contains(.maskCommand),
             control: f.contains(.maskControl), option: f.contains(.maskAlternate))
     }

@@ -54,7 +54,9 @@ public struct ScrollEmitter {
     }
 
     /// Envia os eventos de gesto e depois a rolagem. Imita o trackpad: began → mayBegin + série iniciada.
-    public func emit(_ d: PhasedDelta, flags: CGEventFlags) {
+    /// `via` troca o envio só nesta chamada (o motor passa o CGEventTapPostEvent do callback do tap).
+    public func emit(_ d: PhasedDelta, flags: CGEventFlags, via: ((CGEvent) -> Void)? = nil) {
+        let post = via ?? self.post
         var d = d
         // changed sem began aberto vira began; ended sem gesto aberto é ignorado.
         if d.phase == .changed, !state.seriesActive { d.phase = .began }
