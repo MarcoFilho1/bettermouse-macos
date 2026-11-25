@@ -27,7 +27,7 @@ O Marco quer um programa próprio, feito só para o que ele usa, que gaste o mí
    - **Distância:** cada passo da roda anda sempre a mesma distância. O padrão é 3 linhas, como no Windows.
    - **Animação:** suave, com a curva da rolagem do Chrome/Edge no Windows.
 2. **Sem o bug do clique** em apps Catalyst (WhatsApp) nem em outros apps.
-3. **Cursor sem aceleração**, com velocidade fixa por aparelho.
+3. **Cursor idêntico ao de hoje.** O Marco não pode sentir nenhuma diferença no cursor: mesma sensibilidade, nenhuma aceleração. A única diferença que ele deve sentir é na rolagem. Ver seção 7, "Cursor".
 4. **Voltar e avançar em todos os apps** a partir de:
    - botões laterais do mouse (botões 4 e 5);
    - teclas de voltar/avançar do teclado silakka54. Antes elas mandavam teclas de mídia (HID Consumer `0x224`/`0x225`), que o macOS ignora. Em 2026-11-25 o Marco mudou essas teclas no Vial para `KC_BTN4`/`KC_BTN5`. Agora elas mandam os mesmos botões 4 e 5 do mouse e seguem o mesmo caminho. O programa **não** precisa ler teclas de mídia.
@@ -105,17 +105,36 @@ Isso fecha o gesto antes do clique, então o UIKit não cancela nada.
 - **Linguagem:** Swift.
 - **Forma do app:** agente sem ícone no Dock (`LSUIElement`), com ícone na barra de menus.
 - **Janela de ajustes:** abre pelo ícone da barra de menus. Ao fechar, o app libera a janela e o que puder dela. A memória em repouso conta sem a janela.
-- **Ajustes da janela:**
-  - linhas por passo da roda (padrão 3);
-  - velocidade da animação / duração;
-  - direção da rolagem (padrão: Windows);
-  - por aparelho: velocidade do cursor e aceleração (padrão: sem aceleração);
-  - voltar/avançar universal ligado ou desligado;
-  - abrir junto com o Mac (padrão: ligado, via `SMAppService`).
+- **Tudo é ajustável na janela (pedido do Marco).** Cada comportamento deste documento tem um controle na janela. Nenhum valor fica só no código. A lista mínima:
+  - **Rolagem, por aparelho (mouse e teclado têm ajustes separados):**
+    - direção (Windows ou natural);
+    - distância por passo (em linhas, padrão 3, com o valor em pixels visível);
+    - animação ligada ou desligada;
+    - duração e forma da curva da animação (padrão: a do Chrome no Windows);
+    - Shift + roda vira rolagem horizontal (ligado/desligado);
+    - Cmd/Ctrl/Option + roda passa sem animação (ligado/desligado).
+  - **Cursor, por aparelho:** velocidade e aceleração (ligada/desligada).
+  - **Botões, por aparelho:** voltar/avançar universal (ligado/desligado).
+  - **Geral:**
+    - abrir junto com o Mac (padrão: ligado, via `SMAppService`);
+    - pausar o programa (todos os aparelhos voltam ao padrão do macOS);
+    - estado das permissões.
+  - Um botão "voltar ao padrão" por seção.
+- **Aparelhos novos:** quando um aparelho novo aparece, ele entra na lista da janela com os ajustes padrão.
 - **Persistência:** os ajustes ficam salvos pelo app (por exemplo, `UserDefaults`). O Marco não edita arquivo.
-- **Valores iniciais:** copiar os do LinearMouse para os 2 aparelhos conectados (velocidade `0.5105` e `0.6323`, aceleração `0`), usando a mesma conversão de velocidade para `HIDPointerResolution` (`Device.swift`: faixa `1/1200 ... 1/40`), para a sensação não mudar.
+- **Cursor (requisito rígido do Marco).** O cursor deve ficar exatamente como está hoje com o LinearMouse. Valores lidos do sistema em 2026-11-25, com o LinearMouse 0.11.2 rodando:
+
+  | Aparelho | `HIDPointerResolution` (16.16) | Em DPI | `HIDMouseAcceleration` | Ajuste no LinearMouse |
+  |---|---|---|---|---|
+  | Mouse Rapoo `2607-54L` | `4976000` | 75,93 | `0` | velocidade `0.5105`, aceleração `0` |
+  | Teclado silakka54 | `4067043` | 62,06 | `0` | velocidade `0.6323`, aceleração `0` |
+
+  - O programa grava esses mesmos valores nos mesmos lugares em que o LinearMouse grava (ver `Device.swift`: `setPointerResolution` e `setPointerAcceleration`).
+  - A conversão do controle de velocidade para resolução é a mesma do LinearMouse: `resolução = 1 / (1/1200 + v × (1/40 − 1/1200))`. Com `v = 0.5105`, o resultado é 75,93, igual ao valor lido.
+  - **Teste de aceitação:** com o LinearMouse e depois com o programa, ler as 2 propriedades de cada aparelho. Os números devem ser iguais. Depois, o Marco usa o mouse e confirma que não sente diferença.
+  - Os ajustes globais do macOS não mudam (`HIDPointerAcceleration` = `45056`, `com.apple.mouse.scaling` = `3`).
 - **Voltar/avançar:** a mesma técnica do `UniversalBackForwardTransformer` do LinearMouse: gesto de deslizar para a esquerda/direita em apps que entendem gesto e botão 4/5 nos que entendem botão. Vale para o mouse e para o teclado (botões 4/5 vindos do Vial).
-- **Rolagem do teclado (decisão do Claude):** cada passo de roda que o QMK manda conta como 1 passo normal, com a mesma distância, direção e animação da roda do mouse. É o que o Windows faz com cada passo (`WHEEL_DELTA`). Segurar a tecla rola de forma contínua, na cadência do firmware. Se ficar rápido demais, o Marco ajusta a cadência no Vial/QMK, não no programa.
+- **Rolagem do teclado (decisão do Claude):** cada passo de roda que o QMK manda conta como 1 passo normal, com a mesma distância, direção e animação da roda do mouse. É o que o Windows faz com cada passo (`WHEEL_DELTA`). Segurar a tecla rola de forma contínua, na cadência do firmware. Se ficar rápido demais, o Marco pode desligar a animação ou mudar a distância por passo do teclado na janela, ou mudar a cadência no Vial.
 - **Licença de referência:** o LinearMouse usa licença MIT. Código adaptado dele deve manter o aviso de copyright.
 
 ## 8. O que fica para o builder
@@ -138,4 +157,6 @@ Isso fecha o gesto antes do clique, então o UIKit não cancela nada.
 - **Memória:** `footprint -p <pid>` em repouso, sem janela: até 15 MB. Depois de 1 dia de uso, sem crescimento relevante.
 - **CPU:** em repouso, 0 % em `top` e nenhum acordar periódico (`powermetrics` ou Instruments).
 - **Voltar/avançar:** botões do mouse e teclas do teclado funcionam no Safari, no Chrome, no Finder e no WhatsApp.
+- **Cursor:** `HIDPointerResolution` e `HIDMouseAcceleration` iguais aos da tabela da seção 7, e o Marco não sente diferença.
+- **Ajustes:** cada comportamento do documento tem um controle na janela.
 - **Substituição:** o Marco desliga o LinearMouse e usa só este programa.
