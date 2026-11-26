@@ -30,7 +30,7 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     /// Apps (bundle id) que rolam por linha inteira e ignoram o delta em pontos (o Terminal rola
     /// max(1, |ponto fixo|) linhas por evento). Nesses apps o motor anima igual, mas só envia eventos
     /// de linhas inteiras.
-    public var lineModeApps: [String] = ["com.apple.Terminal"]
+    public var lineModeApps: [String] = ["com.apple.Terminal", "com.evercraftlabs.Maestro"]
     /// Pontos por linha no modo de linha: 100 pt por passo ≈ 7 linhas ≈ a mesma distância dos outros apps.
     public var lineModePointsPerLine: Double = 14
 

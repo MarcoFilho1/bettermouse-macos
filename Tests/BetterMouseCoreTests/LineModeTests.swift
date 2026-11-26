@@ -56,7 +56,7 @@ import Testing
         let s = try JSONDecoder().decode(ScrollSettings.self, from: json)
         #expect(s.direction == .natural)
         #expect(s.linesPerStep == 5)
-        #expect(s.lineModeApps == ["com.apple.Terminal"])
+        #expect(s.lineModeApps == ["com.apple.Terminal", "com.evercraftlabs.Maestro"])
         #expect(s.lineModePointsPerLine == 14)
         #expect(s.gestureHoldMs == 250)
         #expect(try JSONDecoder().decode(ScrollSettings.self, from: Data("{}".utf8)) == ScrollSettings())
