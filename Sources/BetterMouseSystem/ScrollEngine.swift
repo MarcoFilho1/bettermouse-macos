@@ -16,16 +16,20 @@ public final class ScrollEngine {
     private var animatorConfig: (CurveKind, Double)
     private var sequencer = PhaseSequencer()
     private var flags: CGEventFlags = []
+    private let naturalScrolling: () -> Bool
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
+        let natural = NaturalScrolling()
         self.init(settings: settings, deviceForEvent: deviceForEvent, clock: clock, emitter: emitter,
-                  now: { CACurrentMediaTime() * 1000 })
+                  now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn })
     }
 
     /// `now` dá o tempo em ms na mesma base dos quadros do relógio (os testes passam o tempo do relógio falso).
     init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
-         clock: FrameClockProtocol, emitter: ScrollEmitter, now: @escaping () -> Double) {
+         clock: FrameClockProtocol, emitter: ScrollEmitter, now: @escaping () -> Double,
+         naturalScrolling: @escaping () -> Bool = { false }) {
+        self.naturalScrolling = naturalScrolling
         self.settings = settings
         self.deviceForEvent = deviceForEvent
         self.clock = clock
@@ -82,7 +86,7 @@ public final class ScrollEngine {
         let app = settings()
         let device = deviceForEvent().map { app.settings(for: $0) } ?? app.newDeviceDefaults
         let s = device.scroll
-        let action = ScrollClassifier.classify(Self.input(from: event), settings: s, paused: app.paused)
+        let action = ScrollClassifier.classify(Self.input(from: event, naturalScrolling: naturalScrolling()), settings: s, paused: app.paused)
         switch action {
         case .passThrough:
             return event
@@ -116,11 +120,11 @@ public final class ScrollEngine {
         if !animating { clock.stop() }
     }
 
-    static func input(from event: CGEvent) -> ScrollInput {
+    static func input(from event: CGEvent, naturalScrolling: Bool) -> ScrollInput {
         let f = event.flags
         let continuous = event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
-        // NSEvent só para a roda discreta: o evento contínuo (trackpad) passa direto e não precisa dele.
-        let inverted = continuous ? false : (NSEvent(cgEvent: event)?.isDirectionInvertedFromDevice ?? false)
+        // O ajuste do sistema vale para a roda discreta; o evento contínuo (trackpad) passa direto.
+        let inverted = continuous ? false : naturalScrolling
         return ScrollInput(
             isContinuous: continuous,
             hasPhase: event.getIntegerValueField(.scrollWheelEventScrollPhase) != 0,

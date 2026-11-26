@@ -30,6 +30,7 @@ final class Rig {
     /// Eventos enviados pelo poster do callback do tap (CGEventTapPostEvent no app).
     var ahead: [Posted] = []
     var settings = AppSettings.initial
+    var natural = false
 
     static func record(_ e: CGEvent, into list: inout [Posted]) {
         guard e.type == .scrollWheel else { return }
@@ -49,7 +50,8 @@ final class Rig {
     lazy var engine: ScrollEngine = {
         let emitter = ScrollEmitter(post: { [unowned self] e in Rig.record(e, into: &self.out) })
         return ScrollEngine(settings: { [unowned self] in self.settings }, deviceForEvent: { nil },
-                            clock: clock, emitter: emitter, now: { [unowned self] in self.clock.time })
+                            clock: clock, emitter: emitter, now: { [unowned self] in self.clock.time },
+                            naturalScrolling: { [unowned self] in self.natural })
     }()
 
     var pixelsPerStep: Double { settings.newDeviceDefaults.scroll.pixelsPerStep }
@@ -189,6 +191,16 @@ final class Rig {
         rig.clock.tick(300)
         #expect(rig.ahead.isEmpty)
         #expect(rig.out.last?.phase == .ended)
+    }
+
+    /// Com a rolagem natural ligada, o macOS entrega o passo para o usuário com sinal positivo.
+    /// O modo Windows tem de descer a página (pixels negativos), como no caso do Marco.
+    @Test func naturalScrollingOnStillScrollsDownInWindowsMode() {
+        let r = Rig(); r.natural = true
+        let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0)!
+        #expect(r.engine.handle(e) == nil)
+        r.clock.tick(400)
+        #expect(abs(r.sumY + r.pixelsPerStep) < 0.5)
     }
 
     @Test func reenablesTapAfterTimeout() {
