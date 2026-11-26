@@ -48,8 +48,13 @@ public enum ScrollClassifier {
         } else if input.lineDeltaY != 0 {
             horizontal = false
             raw = input.lineDeltaY
+        } else if input.lineDeltaX != 0 {
+            // Roda inclinada ou rolagem horizontal do teclado (QMK manda linhas no eixo 2).
+            // Mesma convenção do vertical: valor positivo move a vista para trás (para a esquerda).
+            horizontal = true
+            raw = input.lineDeltaX
         } else {
-            return .passThrough   // roda inclinada sem shift, ou delta zero
+            return .passThrough   // delta zero
         }
         if !settings.animated || (settings.modifiersSkipAnimation && (input.command || input.control || input.option)) {
             // Só troca o sinal quando a direção do sistema difere da escolhida.

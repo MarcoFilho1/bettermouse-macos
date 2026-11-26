@@ -239,3 +239,29 @@ final class Rig {
         #expect(calls == [true, true])
     }
 }
+
+@Suite(.serialized) @MainActor struct ScrollEngineHorizontalTests {
+    /// Passo horizontal (eixo 2) é engolido e animado no eixo X; direção Windows: -1 = para a direita.
+    @Test func horizontalLineEventIsAnimated() {
+        let rig = Rig()
+        let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 0, wheel2: -1, wheel3: 0)!
+        #expect(rig.engine.handle(e) == nil)
+        rig.clock.tick(600)
+        let sumX = rig.out.reduce(0) { $0 + $1.dx }
+        #expect(abs(sumX + rig.pixelsPerStep) <= 1)
+        #expect(rig.sumY == 0)
+        #expect(rig.out.first?.phase == .began)
+        #expect(rig.out.last?.phase == .ended)
+    }
+
+    /// `.flipOnly` (com Command) inverte o eixo horizontal também.
+    @Test func horizontalFlipOnlyFlipsAxis2() {
+        let rig = Rig(); rig.natural = true
+        let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 0, wheel2: 1, wheel3: 0)!
+        e.flags = .maskCommand
+        let r = rig.engine.handle(e)
+        #expect(r === e)
+        #expect(r?.getIntegerValueField(.scrollWheelEventDeltaAxis2) == -1)
+        #expect(!rig.clock.isRunning)
+    }
+}
