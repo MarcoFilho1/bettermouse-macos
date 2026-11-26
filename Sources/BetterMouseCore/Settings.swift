@@ -24,6 +24,9 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     public var curve: CurveKind = .chromiumWindows
     public var shiftMakesHorizontal: Bool = true
     public var modifiersSkipAnimation: Bool = true
+    /// Tempo (ms) que o gesto fica aberto depois de a animação parar. Passos dentro desse tempo
+    /// continuam o mesmo gesto, sem um novo `began` (menos "trancos" nos apps). O clique fecha na hora.
+    public var gestureHoldMs: Double = 250
 
     public var pixelsPerStep: Double { linesPerStep * pixelsPerLine }
 

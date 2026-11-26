@@ -16,6 +16,8 @@ public final class ScrollEngine {
     private var animatorConfig: (CurveKind, Double)
     private var sequencer = PhaseSequencer()
     private var flags: CGEventFlags = []
+    private var lastMoveAt = -Double.infinity
+    private var holdMs: Double = 0
     private let naturalScrolling: () -> Bool
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
@@ -79,6 +81,7 @@ public final class ScrollEngine {
         vertical.stop()
         horizontal.stop()
         for d in sequencer.interrupt() { emitter.emit(d, flags: flags, via: post) }
+        lastMoveAt = -Double.infinity
         clock.stop()
     }
 
@@ -99,6 +102,7 @@ public final class ScrollEngine {
                 horizontal = Self.makeAnimator(s)
             }
             flags = event.flags
+            holdMs = s.gestureHoldMs
             // Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
             let pixels = -steps * s.pixelsPerStep
             let t = now()
@@ -114,10 +118,13 @@ public final class ScrollEngine {
     private func frame(at t: Double) {
         let dy = vertical.frame(at: t)
         let dx = horizontal.frame(at: t)
-        for d in sequencer.next(dx: dx, dy: dy, animatorActive: animating) {
+        if dx != 0 || dy != 0 || animating { lastMoveAt = t }
+        // O gesto segue aberto por `holdMs` depois do último movimento.
+        let active = animating || t - lastMoveAt < holdMs
+        for d in sequencer.next(dx: dx, dy: dy, animatorActive: active) {
             emitter.emit(d, flags: flags)
         }
-        if !animating { clock.stop() }
+        if !active { clock.stop() }
     }
 
     static func input(from event: CGEvent, naturalScrolling: Bool) -> ScrollInput {

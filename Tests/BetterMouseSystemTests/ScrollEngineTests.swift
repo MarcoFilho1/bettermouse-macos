@@ -74,7 +74,7 @@ final class Rig {
         let rig = Rig()
         #expect(rig.engine.handle(Rig.wheel()) == nil)
         #expect(rig.clock.isRunning)
-        rig.clock.tick(300)
+        rig.clock.tick(600)   // animação + gesto aberto (gestureHoldMs)
         #expect(rig.out.first?.phase == .began)
         #expect(rig.out.last?.phase == .ended)
         #expect(rig.out.filter { $0.phase == .began }.count == 1)
@@ -118,7 +118,7 @@ final class Rig {
         let rig = Rig()
         _ = rig.engine.handle(Rig.mouse(.leftMouseDown))
         #expect(rig.engine.handle(Rig.wheel()) == nil)
-        rig.clock.tick(300)
+        rig.clock.tick(600)
         #expect(rig.out.first?.phase == .began)
         #expect(rig.out.last?.phase == .ended)
         #expect(abs(rig.sumY - -rig.pixelsPerStep.rounded(.towardZero)) <= 1)
@@ -146,7 +146,7 @@ final class Rig {
     @Test func clockStopsWhenIdle() {
         let rig = Rig()
         _ = rig.engine.handle(Rig.wheel())
-        rig.clock.tick(300)
+        rig.clock.tick(600)
         #expect(!rig.clock.isRunning)
     }
 
@@ -188,7 +188,7 @@ final class Rig {
     @Test func framesUseNormalPost() {
         let rig = Rig()
         _ = rig.handleInTap(Rig.wheel())
-        rig.clock.tick(300)
+        rig.clock.tick(600)
         #expect(rig.ahead.isEmpty)
         #expect(rig.out.last?.phase == .ended)
     }
@@ -201,6 +201,31 @@ final class Rig {
         #expect(r.engine.handle(e) == nil)
         r.clock.tick(400)
         #expect(abs(r.sumY + r.pixelsPerStep) < 0.5)
+    }
+
+    /// Passos separados por uma pausa curta seguem no mesmo gesto: um só `began`, um só `ended`.
+    @Test func stepsWithinHoldShareOneGesture() {
+        let rig = Rig()
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(300)                       // animação acabou, gesto ainda aberto
+        #expect(rig.out.last?.phase != .ended)
+        #expect(rig.engine.handle(Rig.wheel()) == nil)
+        rig.clock.tick(600)
+        #expect(rig.out.filter { $0.phase == .began }.count == 1)
+        #expect(rig.out.filter { $0.phase == .ended }.count == 1)
+        #expect(rig.out.last?.phase == .ended)
+        #expect(!rig.clock.isRunning)
+    }
+
+    /// Clique durante o gesto aberto (animação já parada) fecha o gesto antes do clique.
+    @Test func clickDuringHoldEndsGestureFirst() {
+        let rig = Rig()
+        _ = rig.handleInTap(Rig.wheel())
+        rig.clock.tick(300)
+        #expect(rig.out.last?.phase != .ended)
+        _ = rig.handleInTap(Rig.mouse(.leftMouseDown))
+        #expect(rig.ahead.last?.phase == .ended)
+        #expect(!rig.clock.isRunning)
     }
 
     @Test func reenablesTapAfterTimeout() {
