@@ -22,9 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         engine.stop()
         tap.stop()
-        writer?.stop()
-        pointer?.restoreAll()
-        monitor.stop()
+        PointerShutdown.run(applier: pointer, stopWriter: { writer?.stop() }, stopMonitor: { monitor.stop() })
     }
 }
 
@@ -84,7 +82,7 @@ let menu = NSMenu()
 menu.addItem(NSMenuItem(title: "Sair do BetterMouse", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 statusItem.menu = menu
 
-// SIGTERM/SIGINT (kill, Ctrl-C) também fecham o gesto antes de sair.
+// SIGTERM/SIGINT (kill, Ctrl-C) passam pelo mesmo applicationWillTerminate: fecham o gesto e restauram o cursor.
 signal(SIGTERM, SIG_IGN)
 signal(SIGINT, SIG_IGN)
 let signalSources = [SIGTERM, SIGINT].map { sig in

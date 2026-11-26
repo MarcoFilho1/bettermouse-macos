@@ -12,6 +12,7 @@ import BetterMouseSPI
 public final class HIDServiceWriter: HIDPropertyWriter {
     private let client: IOHIDEventSystemClient
     private var started = false
+    private var keyCache: [UInt64: DeviceKey] = [:]
 
     /// Chamado (na fila principal) quando aparece um serviço de ponteiro: é aí que dá para gravar.
     public var onServiceAdded: ((DeviceKey) -> Void)?
@@ -32,7 +33,7 @@ public final class HIDServiceWriter: HIDPropertyWriter {
         started = true
         IOHIDEventSystemClientRegisterDeviceMatchingBlock(client, { [weak self] _, _, service in
             guard let self, let service else { return }
-            self.onServiceAdded?(Self.key(of: service))
+            self.onServiceAdded?(self.key(of: service))
         }, nil, nil)
         IOHIDEventSystemClientScheduleWithDispatchQueue(client, DispatchQueue.main)
     }
@@ -46,13 +47,20 @@ public final class HIDServiceWriter: HIDPropertyWriter {
 
     public func set(_ value: Int32?, key: String, for device: DeviceKey) -> Bool {
         guard let value else { return false }
-        let targets = services(for: device)
-        guard !targets.isEmpty else { return false }
-        var ok = true
-        for service in targets where !IOHIDServiceClientSetProperty(service, key as CFString, NSNumber(value: value)) {
-            ok = false
+        return Self.writeAll(services(for: device)) {
+            IOHIDServiceClientSetProperty($0, key as CFString, NSNumber(value: value))
         }
-        return ok
+    }
+
+    /// Grava em todos os alvos (sem parar no primeiro) e dá certo se pelo menos um aceitou.
+    static func writeAll<T>(_ targets: [T], _ write: (T) -> Bool) -> Bool {
+        var any = false
+        for target in targets where write(target) { any = true }
+        return any
+    }
+
+    public func systemValue(_ key: String) -> Int32? {
+        (IOHIDEventSystemClientCopyProperty(client, key as CFString) as? NSNumber)?.int32Value
     }
 
     public func get(_ key: String, for device: DeviceKey) -> Int32? {
@@ -73,13 +81,49 @@ public final class HIDServiceWriter: HIDPropertyWriter {
 
     private func services(for device: DeviceKey) -> [IOHIDServiceClient] {
         let all = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] ?? []
-        return all.filter { Self.key(of: $0) == device }
+        return all.filter { key(of: $0) == device }
     }
 
-    private static func key(of service: IOHIDServiceClient) -> DeviceKey {
-        DeviceMonitor.key(
-            vendorID: IOHIDServiceClientCopyProperty(service, kIOHIDVendorIDKey as CFString) as? Int,
-            productID: IOHIDServiceClientCopyProperty(service, kIOHIDProductIDKey as CFString) as? Int,
-            serial: IOHIDServiceClientCopyProperty(service, kIOHIDSerialNumberKey as CFString) as? String)
+    /// Como `PointerDevice.getStaticProperty`: lê do IOHIDDevice pai primeiro e, se faltar, do serviço.
+    /// A chave de cada serviço fica guardada pelo RegistryID (as propriedades estáticas não mudam).
+    private func key(of service: IOHIDServiceClient) -> DeviceKey {
+        let registryID = IOHIDServiceClientGetRegistryID(service) as? UInt64
+        if let registryID, let cached = keyCache[registryID] { return cached }
+        let device = registryID.flatMap(Self.hidDeviceEntry(registryID:))
+        defer { if let device { IOObjectRelease(device) } }
+        func property<T>(_ name: String) -> T? {
+            if let device, let value = IORegistryEntryCreateCFProperty(device, name as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? T {
+                return value
+            }
+            return IOHIDServiceClientCopyProperty(service, name as CFString) as? T
+        }
+        let key = DeviceMonitor.key(vendorID: property(kIOHIDVendorIDKey),
+                                    productID: property(kIOHIDProductIDKey),
+                                    serial: property(kIOHIDSerialNumberKey))
+        if let registryID { keyCache[registryID] = key }
+        return key
+    }
+
+    /// `IOHIDServiceClient.getService` do LinearMouse: o próprio serviço, se for IOHIDDevice, ou o primeiro pai que for.
+    private static func hidDeviceEntry(registryID: UInt64) -> io_registry_entry_t? {
+        guard let matching = IORegistryEntryIDMatching(registryID) else { return nil }
+        var entry = IOServiceGetMatchingService(kIOMainPortDefault, matching)
+        guard entry != 0 else { return nil }
+        if IOObjectConformsTo(entry, "IOHIDDevice") != 0 { return entry }
+        var iterator = io_iterator_t()
+        guard IORegistryEntryCreateIterator(entry, kIOServicePlane,
+                                            IOOptionBits(kIORegistryIterateRecursively | kIORegistryIterateParents),
+                                            &iterator) == KERN_SUCCESS else {
+            IOObjectRelease(entry)
+            return nil
+        }
+        defer { IOObjectRelease(iterator) }
+        while true {
+            IOObjectRelease(entry)
+            entry = IOIteratorNext(iterator)
+            guard entry != 0 else { return nil }
+            if IOObjectConformsTo(entry, "IOHIDDevice") != 0 { return entry }
+        }
     }
 }

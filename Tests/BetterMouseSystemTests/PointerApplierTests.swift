@@ -9,16 +9,21 @@ final class FakeWriter: HIDPropertyWriter {
     private(set) var sets: [(device: DeviceKey, key: String, value: Int32?)] = []
     /// Simula o aparelho cujo serviço de ponteiro ainda não apareceu: nada lê, nada grava.
     var offline = false
+    /// Valores do sistema inteiro (IOHIDEventSystemClientCopyProperty).
+    var system: [String: Int32] = [:]
+    /// Writer parado (IOHIDEventSystemClient desagendado): as gravações falham.
+    var stopped = false
 
     func set(_ value: Int32?, key: String, for device: DeviceKey) -> Bool {
         sets.append((device, key, value))
-        guard let value, !offline else { return false }   // como o LinearMouse: nil não grava nada
+        guard let value, !offline, !stopped else { return false }   // como o LinearMouse: nil não grava nada
         values[device, default: [:]][key] = value
         return true
     }
 
     func get(_ key: String, for device: DeviceKey) -> Int32? { offline ? nil : values[device]?[key] }
     func string(_ key: String, for device: DeviceKey) -> String? { strings[device]?[key] }
+    func systemValue(_ key: String) -> Int32? { system[key] }
 
     func reset() { sets.removeAll() }
 }
@@ -210,4 +215,52 @@ private let silakkaSettings = PointerSettings(speed: 0.6323, accelerationEnabled
     applier.restoreOriginal(rapoo)
     #expect(w.values[rapoo]?["HIDPointerResolution"] == 26_214_400)
     #expect(w.values[rapoo]?["HIDMouseAcceleration"] == 196_608)
+}
+
+/// Como `restorePointerAcceleration` do LinearMouse: ao restaurar, vale o valor do sistema, não o salvo.
+@Test func restorePrefersSystemAcceleration() {
+    let w = FakeWriter(); macDefaults(w, rapoo)
+    w.values[rapoo]?["HIDMouseAcceleration"] = 0     // o LinearMouse estava ligado: o serviço já tinha 0
+    w.system["HIDMouseAcceleration"] = 196_608       // com.apple.mouse.scaling = 3
+    let applier = PointerApplier(writer: w)
+    applier.apply(rapooSettings, to: rapoo)
+    applier.restoreOriginal(rapoo)
+    #expect(w.values[rapoo]?["HIDMouseAcceleration"] == 196_608)
+
+    // Aceleração ligada também usa o valor do sistema.
+    applier.apply(rapooSettings, to: rapoo)
+    applier.apply(PointerSettings(speed: 0.5105, accelerationEnabled: true), to: rapoo)
+    #expect(w.values[rapoo]?["HIDMouseAcceleration"] == 196_608)
+}
+
+@Test func restoreFallsBackToSavedWithoutSystemValue() {
+    let w = FakeWriter(); macDefaults(w, rapoo)
+    let applier = PointerApplier(writer: w)
+    applier.apply(rapooSettings, to: rapoo)
+    applier.restoreOriginal(rapoo)
+    #expect(w.values[rapoo]?["HIDMouseAcceleration"] == 196_608)
+}
+
+/// Saída: restaura com o writer vivo, e só depois para writer e monitor.
+@Test func shutdownRestoresBeforeStoppingWriter() {
+    let w = FakeWriter(); macDefaults(w, rapoo)
+    let applier = PointerApplier(writer: w)
+    applier.apply(rapooSettings, to: rapoo)
+    var steps: [String] = []
+    PointerShutdown.run(applier: applier,
+                        stopWriter: { w.stopped = true; steps.append("writer") },
+                        stopMonitor: { steps.append("monitor") })
+    #expect(steps == ["writer", "monitor"])
+    #expect(w.values[rapoo]?["HIDPointerResolution"] == 26_214_400)
+    #expect(w.values[rapoo]?["HIDMouseAcceleration"] == 196_608)
+    #expect(applier.changedDevices.isEmpty)
+}
+
+/// Vários serviços para o mesmo aparelho: basta um aceitar para a gravação contar (e o original ser salvo).
+@Test func anyServiceSuccessCounts() {
+    var tried: [Int] = []
+    #expect(HIDServiceWriter.writeAll([1, 2, 3]) { tried.append($0); return $0 == 2 })
+    #expect(tried == [1, 2, 3])     // grava em todos, sem parar no primeiro
+    #expect(!HIDServiceWriter.writeAll([1, 2]) { _ in false })
+    #expect(!HIDServiceWriter.writeAll([Int]()) { _ in true })
 }

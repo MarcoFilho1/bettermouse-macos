@@ -9,6 +9,18 @@ public protocol HIDPropertyWriter {
     func set(_ value: Int32?, key: String, for device: DeviceKey) -> Bool
     func get(_ key: String, for device: DeviceKey) -> Int32?
     func string(_ key: String, for device: DeviceKey) -> String?
+    /// Valor do sistema inteiro (`IOHIDEventSystemClientCopyProperty`), como `DeviceManager.getSystemProperty`.
+    func systemValue(_ key: String) -> Int32?
+}
+
+/// Sequência de saída: devolve os originais com o writer ainda vivo, e só depois para writer e monitor.
+/// (Parar o IOHIDEventSystemClient antes pode fazer as gravações de restauração falharem em silêncio.)
+public enum PointerShutdown {
+    public static func run(applier: PointerApplier?, stopWriter: () -> Void, stopMonitor: () -> Void) {
+        applier?.restoreAll()
+        stopWriter()
+        stopMonitor()
+    }
 }
 
 /// Grava velocidade e aceleração do cursor com as mesmas chaves, a mesma conta e a mesma ordem do LinearMouse
@@ -52,7 +64,7 @@ public final class PointerApplier {
 
         // 3. setPointerAcceleration(0), ou a aceleração original do macOS quando ligada.
         if settings.accelerationEnabled {
-            restore(accelerationKey, device)
+            restoreAcceleration(accelerationKey, device)
             restore(Self.linearScalingKey, device)
         } else {
             write(0, accelerationKey, device)
@@ -67,8 +79,11 @@ public final class PointerApplier {
             _ = writer.set(resolution, key: Self.resolutionKey, for: device)
             reapplyCurrentAcceleration(accelerationKey, device, saving: false)
         }
-        for key in [accelerationKey, Self.linearScalingKey] {
-            if let value = saved[key] { _ = writer.set(value, key: key, for: device) }
+        if let value = saved[accelerationKey] {
+            _ = writer.set(systemAcceleration(accelerationKey) ?? value, key: accelerationKey, for: device)
+        }
+        if let value = saved[Self.linearScalingKey] {
+            _ = writer.set(value, key: Self.linearScalingKey, for: device)
         }
         originals[device] = nil
     }
@@ -128,6 +143,17 @@ public final class PointerApplier {
         let before = firstTime ? writer.get(key, for: device) : nil
         guard writer.set(value, key: key, for: device), firstTime else { return }
         originals[device, default: [:]][key] = .some(before)
+    }
+
+    /// `Device.restorePointerAcceleration`: o valor do sistema (Ajustes do macOS) vale mais que o salvo.
+    /// O salvo pode ser 0 se o LinearMouse estava ligado ou se uma execução anterior morreu sem restaurar.
+    private func systemAcceleration(_ key: String) -> Int32? {
+        writer.systemValue(key)
+    }
+
+    private func restoreAcceleration(_ key: String, _ device: DeviceKey) {
+        guard let saved = originals[device]?[key] else { return }
+        if let value = systemAcceleration(key) ?? saved { _ = writer.set(value, key: key, for: device) }
     }
 
     /// Volta uma chave ao original, se este programa a mudou.

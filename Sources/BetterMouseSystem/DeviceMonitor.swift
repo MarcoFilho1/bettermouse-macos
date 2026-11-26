@@ -118,7 +118,11 @@ public final class DeviceMonitor {
         order.append(device)
 
         // Como `PointerDevice.init`: abre sem exclusividade e ouve os valores de entrada.
-        IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
+        let opened = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
+        if opened != kIOReturnSuccess {
+            NSLog("BetterMouse: IOHIDDeviceOpen falhou para %@ (0x%08x); lastActive deste aparelho não muda.",
+                  name, UInt32(bitPattern: opened))
+        }
         IOHIDDeviceSetInputValueMatching(device, nil)
         IOHIDDeviceRegisterInputValueCallback(device, Self.inputValue, Unmanaged.passUnretained(self).toOpaque())
         onChange(connected)
