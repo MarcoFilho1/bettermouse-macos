@@ -66,6 +66,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         _ = TargetApp.bundleID(at: .zero)
         if !preview { permission.start() }
         statusItem = StatusItem(app: self)
+        NSApp.mainMenu = Self.keyMenu()
         if preview { openSettings() }
     }
 
@@ -105,12 +106,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func devicesChanged(_ devices: [ConnectedDevice]) {
         let keys = Set(devices.map(\.key))
         let arrived = keys.subtracting(connectedKeys)
-        for key in connectedKeys.subtracting(keys) { appliedPointer[key] = nil }
+        // Ao (re)conectar o macOS volta aos padrões dele: esquecer o que foi gravado força gravar de novo.
+        for key in connectedKeys.symmetricDifference(keys) { appliedPointer[key] = nil }
         connectedKeys = keys
-        // Aparelho novo entra nos ajustes com os padrões e o nome dele (isso já grava o cursor pelo onChange).
+        // Aparelho novo entra nos ajustes com os padrões e o nome dele (o onChange pode já gravar o cursor).
         for d in devices where arrived.contains(d.key) { store.registerIfNew(key: d.key, name: d.name) }
-        // Ao (re)conectar o macOS volta aos padrões dele: grava tudo de novo.
-        for key in arrived { applyPointer(to: key, force: true) }
+        for key in arrived { applyPointer(to: key, force: false) }
         settingsWindow?.refresh()
     }
 
@@ -120,6 +121,31 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     // MARK: - Janela
+
+    /// App de barra de menus não mostra menu, mas os atalhos (⌘W, ⌘Q, copiar e colar no campo) precisam dele.
+    private static func keyMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Sair do BetterMouse", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: "Editar")
+        edit.addItem(withTitle: "Desfazer", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Recortar", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copiar", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Colar", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Selecionar tudo", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+        let windowItem = NSMenuItem()
+        let window = NSMenu(title: "Janela")
+        window.addItem(withTitle: "Fechar", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowItem.submenu = window
+        main.addItem(windowItem)
+        return main
+    }
 
     func openSettings() {
         if settingsWindow == nil {

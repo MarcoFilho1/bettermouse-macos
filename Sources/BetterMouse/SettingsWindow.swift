@@ -18,6 +18,7 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
     private let tabView = NSTabView()
     private var refreshers: [() -> Void] = []
     private var handlers: [Handler] = []
+    private lazy var tabHeight = tabView.heightAnchor.constraint(equalToConstant: 400)
 
     // Lista de apps por linha.
     private let appsTable = NSTableView()
@@ -34,6 +35,10 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
         selection = Self.initialSelection(app)
         build()
         refresh()
+        // Altura da aba mais alta, já com as linhas escondidas pela curva escolhida.
+        let maxPane = tabView.tabViewItems.compactMap { $0.view?.fittingSize.height }.max() ?? 400
+        tabHeight.constant = maxPane + 40
+        if let content = window.contentView { window.setContentSize(content.fittingSize) }
         window.center()
     }
 
@@ -103,7 +108,6 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
-        let maxPane = panes.map { $0.1.fittingSize.height }.max() ?? 400
         NSLayoutConstraint.activate([
             deviceBar.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
             deviceBar.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
@@ -112,7 +116,7 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
             tabView.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
             tabView.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -14),
             tabView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
-            tabView.heightAnchor.constraint(equalToConstant: maxPane + 40),
+            tabHeight,
             content.widthAnchor.constraint(equalToConstant: 620),
         ])
     }
@@ -130,8 +134,8 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
             let spacer = NSView()
             spacer.setContentHuggingPriority(.defaultLow, for: .vertical)
             stack.addArrangedSubview(spacer)
-            let button = NSButton(title: "Voltar ao padrão", target: nil, action: nil)
-            bind(button) { _ in reset() }
+            let button = NSButton(title: "Voltar ao padrão…", target: nil, action: nil)
+            bind(button) { [unowned self] _ in confirmReset(reset) }
             let row = NSStackView(views: [NSView(), button])
             row.orientation = .horizontal
             stack.addArrangedSubview(row)
@@ -141,6 +145,21 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
         return stack
     }
 
+    /// Voltar ao padrão apaga o ajuste fino: pede confirmação antes, nomeando o aparelho e a aba.
+    private func confirmReset(_ reset: @escaping () -> Void) {
+        guard let window else { return }
+        let tab = tabView.selectedTabViewItem?.label ?? ""
+        let who = selection == nil ? "aparelhos novos" : device.name
+        let alert = NSAlert()
+        alert.messageText = "Voltar a aba “\(tab)” ao padrão?"
+        alert.informativeText = "Os valores desta aba em \(who) voltam aos de fábrica. As outras abas não mudam."
+        alert.addButton(withTitle: "Voltar ao padrão")
+        alert.addButton(withTitle: "Cancelar")
+        alert.beginSheetModal(for: window) { response in
+            MainActor.assumeIsolated { if response == .alertFirstButtonReturn { reset() } }
+        }
+    }
+
     private func makeGrid() -> NSGridView {
         let grid = NSGridView(numberOfColumns: 3, rows: 0)
         grid.rowSpacing = 8
@@ -148,6 +167,7 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
         grid.column(at: 0).xPlacement = .trailing
         grid.column(at: 1).width = 260
         grid.column(at: 2).xPlacement = .leading
+        grid.column(at: 2).width = 180   // largura fixa: o texto do valor muda sem empurrar a grade
         return grid
     }
 
@@ -175,7 +195,7 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
             editScroll { $0.animated = on }
         }
         refreshers.append { [unowned self] in animated.state = scroll.animated ? .on : .off }
-        addRow(grid, "", animated)
+        addRow(grid, "", animated).topPadding = 12
 
         let curve = popup(["Fluida", "Windows", "Linear"])
         let kinds: [CurveKind] = [.fluid, .chromiumWindows, .linear]
@@ -210,19 +230,20 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
             for r in [attack, tail, duration] { setEnabled(r, scroll.animated) }
         }
 
-        let gain = addSlider(grid, "Aceleração ao segurar:", min: 1, max: 4,
+        let gain = addSlider(grid, "Acelerar ao segurar:", min: 1, max: 4,
                              get: { $0.holdMaxGain }, set: { $0.holdMaxGain = ($1 * 10).rounded() / 10 },
                              text: { $0.holdMaxGain <= 1 ? "Desligada" : "até \(Fmt.n($0.holdMaxGain, 1))x" })
+        gain.topPadding = 12
         addHelp(grid, "Rolar sem parar aumenta a distância até este valor. 1x = desligada.")
         let ramp = addSlider(grid, "Tempo até o máximo:", min: 200, max: 4000,
                              get: { $0.holdRampMs }, set: { $0.holdRampMs = ($1 / 100).rounded() * 100 },
                              text: { "\(Fmt.n($0.holdRampMs, 0)) ms" })
-        refreshers.append { [unowned self] in _ = gain; setEnabled(ramp, scroll.holdMaxGain > 1) }
+        refreshers.append { [unowned self] in setEnabled(ramp, scroll.holdMaxGain > 1) }
 
-        addSlider(grid, "Gesto aberto após parar:", min: 0, max: 1000,
+        addSlider(grid, "Juntar passos seguidos:", min: 0, max: 1000,
                   get: { $0.gestureHoldMs }, set: { $0.gestureHoldMs = ($1 / 10).rounded() * 10 },
-                  text: { "\(Fmt.n($0.gestureHoldMs, 0)) ms" })
-        addHelp(grid, "Passos da roda dentro deste tempo seguem o mesmo gesto. Menos trancos.")
+                  text: { "\(Fmt.n($0.gestureHoldMs, 0)) ms" }).topPadding = 12
+        addHelp(grid, "Passos da roda dentro deste tempo viram um só movimento. Menos trancos.")
 
         let shift = checkbox("Shift + roda rola para o lado")
         bind(shift) { [unowned self] c in
@@ -230,7 +251,7 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
             editScroll { $0.shiftMakesHorizontal = on }
         }
         refreshers.append { [unowned self] in shift.state = scroll.shiftMakesHorizontal ? .on : .off }
-        addRow(grid, "Teclas:", shift)
+        addRow(grid, "Teclas:", shift).topPadding = 12
 
         let mods = checkbox("⌘, ⌥ ou ⌃ + roda: sem animação (zoom e atalhos)")
         bind(mods) { [unowned self] c in
@@ -608,7 +629,9 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
         if let sel = selection, !keys.contains(sel) { selection = keys.first }
         let index = deviceKeys.firstIndex(where: { $0 == selection }) ?? deviceKeys.count - 1
         devicePopup.selectItem(withTag: index)
-        if let sel = selection {
+        if (tabView.selectedTabViewItem?.identifier as? String) == "Geral" {
+            deviceState.stringValue = "A aba Geral vale para todos os aparelhos."
+        } else if let sel = selection {
             deviceState.stringValue = connected.contains(sel) ? "Conectado" : "Desconectado"
         } else {
             deviceState.stringValue = "Valem para aparelhos que ainda não apareceram."
@@ -626,8 +649,8 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
     func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
         // A aba Geral vale para o app inteiro, não para um aparelho.
         let general = (tabViewItem?.identifier as? String) == "Geral"
-        for v in deviceBar.arrangedSubviews { (v as? NSControl)?.isEnabled = !general }
-        deviceBar.alphaValue = general ? 0.5 : 1
+        devicePopup.isEnabled = !general
+        if general { deviceState.stringValue = "A aba Geral vale para todos os aparelhos." } else { reloadDevices() }
     }
 
     // MARK: - Atualizar
@@ -659,6 +682,7 @@ final class SettingsWindowController: NSWindowController, NSTabViewDelegate,
     @discardableResult
     private func addRow(_ grid: NSGridView, _ label: String, _ control: NSView, _ trailing: NSView? = nil) -> NSGridRow {
         let l = NSTextField(labelWithString: label)
+        if !label.isEmpty { control.setAccessibilityLabel(String(label.dropLast(label.hasSuffix(":") ? 1 : 0))) }
         let row = grid.addRow(with: [l, control, trailing ?? NSGridCell.emptyContentView])
         row.yPlacement = .center
         return row
