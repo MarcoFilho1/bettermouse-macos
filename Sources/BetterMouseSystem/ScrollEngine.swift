@@ -19,19 +19,28 @@ public final class ScrollEngine {
     private var lastMoveAt = -Double.infinity
     private var holdMs: Double = 0
     private let naturalScrolling: () -> Bool
+    /// Bundle id do app sob o cursor do evento. Chamado só no primeiro passo de cada gesto.
+    private let targetApp: (CGEvent) -> String?
+    /// Modo de linha do gesto atual (pontos por linha) ou nil. Decidido no início do gesto.
+    private var linePoints: Double?
+    private var lineY = LineQuantizer(pointsPerLine: 14)
+    private var lineX = LineQuantizer(pointsPerLine: 14)
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
         let natural = NaturalScrolling()
         self.init(settings: settings, deviceForEvent: deviceForEvent, clock: clock, emitter: emitter,
-                  now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn })
+                  now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn },
+                  targetApp: { TargetApp.bundleID(at: $0.location) })
     }
 
     /// `now` dá o tempo em ms na mesma base dos quadros do relógio (os testes passam o tempo do relógio falso).
     init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
          clock: FrameClockProtocol, emitter: ScrollEmitter, now: @escaping () -> Double,
-         naturalScrolling: @escaping () -> Bool = { false }) {
+         naturalScrolling: @escaping () -> Bool = { false },
+         targetApp: @escaping (CGEvent) -> String? = { _ in nil }) {
         self.naturalScrolling = naturalScrolling
+        self.targetApp = targetApp
         self.settings = settings
         self.deviceForEvent = deviceForEvent
         self.clock = clock
@@ -80,9 +89,10 @@ public final class ScrollEngine {
     private func endGesture(via post: ((CGEvent) -> Void)?) {
         vertical.stop()
         horizontal.stop()
-        for d in sequencer.interrupt() { emitter.emit(d, flags: flags, via: post) }
+        for d in sequencer.interrupt() { emitter.emit(d, flags: flags, linePoints: linePoints, via: post) }
         lastMoveAt = -Double.infinity
         clock.stop()
+        linePoints = nil
     }
 
     private func handleScroll(_ event: CGEvent) -> CGEvent? {
@@ -103,6 +113,11 @@ public final class ScrollEngine {
             }
             flags = event.flags
             holdMs = s.gestureHoldMs
+            // Relógio parado = gesto novo: decide aqui, uma só vez, se o app alvo usa o modo de linha.
+            if !clock.isRunning {
+                linePoints = s.lineModePoints(forBundleID: targetApp(event))
+                if let lp = linePoints { lineY.reset(pointsPerLine: lp); lineX.reset(pointsPerLine: lp) }
+            }
             // Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
             let pixels = -steps * s.pixelsPerStep
             let t = now()
@@ -116,15 +131,23 @@ public final class ScrollEngine {
     }
 
     private func frame(at t: Double) {
-        let dy = vertical.frame(at: t)
-        let dx = horizontal.frame(at: t)
+        var dy = vertical.frame(at: t)
+        var dx = horizontal.frame(at: t)
         if dx != 0 || dy != 0 || animating { lastMoveAt = t }
+        // Modo de linha: só linhas inteiras saem; quadros abaixo de uma linha não enviam nada.
+        if linePoints != nil {
+            dy = lineY.take(dy)
+            dx = lineX.take(dx)
+        }
         // O gesto segue aberto por `holdMs` depois do último movimento.
         let active = animating || t - lastMoveAt < holdMs
         for d in sequencer.next(dx: dx, dy: dy, animatorActive: active) {
-            emitter.emit(d, flags: flags)
+            emitter.emit(d, flags: flags, linePoints: linePoints)
         }
-        if !active { clock.stop() }
+        if !active {
+            clock.stop()
+            linePoints = nil
+        }
     }
 
     static func input(from event: CGEvent, naturalScrolling: Bool) -> ScrollInput {

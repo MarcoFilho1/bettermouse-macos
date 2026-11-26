@@ -21,7 +21,10 @@ final class FakeClock: FrameClockProtocol {
     }
 }
 
-struct Posted { var phase: ScrollPhase; var dx: Double; var dy: Double }
+struct Posted {
+    var phase: ScrollPhase; var dx: Double; var dy: Double
+    var fx: Double = 0; var fy: Double = 0; var lineY: Int64 = 0
+}
 
 /// Monta o motor com relógio falso e um emissor que só grava os eventos de rolagem em `out`.
 final class Rig {
@@ -31,6 +34,9 @@ final class Rig {
     var ahead: [Posted] = []
     var settings = AppSettings.initial
     var natural = false
+    /// App sob o cursor que o resolvedor falso devolve, e quantas vezes ele foi chamado.
+    var target: String?
+    var resolves = 0
 
     static func record(_ e: CGEvent, into list: inout [Posted]) {
         guard e.type == .scrollWheel else { return }
@@ -39,7 +45,10 @@ final class Rig {
             : raw == Int64(CGScrollPhase.ended.rawValue) ? .ended : .changed
         list.append(Posted(phase: phase,
                            dx: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis2),
-                           dy: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)))
+                           dy: e.getDoubleValueField(.scrollWheelEventPointDeltaAxis1),
+                           fx: e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2),
+                           fy: e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1),
+                           lineY: e.getIntegerValueField(.scrollWheelEventDeltaAxis1)))
     }
 
     /// Chama o motor como o tap faz: com um poster que só vale durante o callback.
@@ -51,7 +60,8 @@ final class Rig {
         let emitter = ScrollEmitter(post: { [unowned self] e in Rig.record(e, into: &self.out) })
         return ScrollEngine(settings: { [unowned self] in self.settings }, deviceForEvent: { nil },
                             clock: clock, emitter: emitter, now: { [unowned self] in self.clock.time },
-                            naturalScrolling: { [unowned self] in self.natural })
+                            naturalScrolling: { [unowned self] in self.natural },
+                            targetApp: { [unowned self] _ in self.resolves += 1; return self.target })
     }()
 
     var pixelsPerStep: Double { settings.newDeviceDefaults.scroll.pixelsPerStep }
@@ -263,5 +273,94 @@ final class Rig {
         #expect(r === e)
         #expect(r?.getIntegerValueField(.scrollWheelEventDeltaAxis2) == -1)
         #expect(!rig.clock.isRunning)
+    }
+}
+
+@Suite(.serialized) @MainActor struct ScrollEngineLineModeTests {
+    private func terminalRig() -> Rig {
+        let r = Rig(); r.target = "com.apple.Terminal"; return r
+    }
+
+    /// No Terminal: só linhas inteiras (14 pt cada), ponto fixo = número de linhas; 100 pt ≈ 7 linhas.
+    @Test func terminalGetsWholeLineEvents() {
+        let rig = terminalRig()
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(600)
+        let moving = rig.out.filter { $0.phase != .ended }
+        #expect(!moving.isEmpty)
+        for p in moving {
+            #expect(p.dy != 0)
+            #expect(p.dy.truncatingRemainder(dividingBy: 14) == 0)
+            #expect(p.fy == p.dy / 14)
+            #expect(Double(p.lineY) == p.fy)
+        }
+        #expect(rig.sumY == -98)
+        #expect(rig.out.first?.phase == .began)
+        #expect(rig.out.last?.phase == .ended)
+        #expect(rig.out.filter { $0.phase == .began }.count == 1)
+        #expect(rig.resolves == 1)
+    }
+
+    /// Passos rápidos no mesmo gesto: o resto passa de um passo para o outro (200 pt → 14 linhas).
+    @Test func remainderCarriesWithinGesture() {
+        let rig = terminalRig()
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(40)
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(600)
+        #expect(rig.sumY == -196)
+        #expect(rig.resolves == 1)
+    }
+
+    /// O app alvo é resolvido uma vez por gesto: de novo só depois que o gesto fecha.
+    @Test func resolvesOncePerGesture() {
+        let rig = terminalRig()
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(100)
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(300)                 // ainda no tempo de gesto aberto
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(800)
+        #expect(rig.resolves == 1)
+        #expect(!rig.clock.isRunning)
+        rig.target = "com.google.Chrome"
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(800)
+        #expect(rig.resolves == 2)
+    }
+
+    /// Fora do modo de linha: pixels inteiros e ponto fixo = ponto / 10.
+    @Test func otherAppsKeepPixelEvents() {
+        let rig = Rig(); rig.target = "com.google.Chrome"
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(600)
+        for p in rig.out where p.phase != .ended { #expect(abs(p.fy - p.dy / 10) < 1e-4) }
+        #expect(abs(rig.sumY + rig.pixelsPerStep) <= 1)
+    }
+
+    /// Clique no meio do gesto em modo de linha fecha o gesto antes; o próximo passo resolve o app de novo.
+    @Test func clickEndsLineGestureAndNextGestureResolvesAgain() {
+        let rig = terminalRig()
+        _ = rig.handleInTap(Rig.wheel())
+        rig.clock.tick(80)
+        _ = rig.handleInTap(Rig.mouse(.leftMouseDown))
+        #expect(rig.ahead.last?.phase == .ended)
+        #expect(!rig.clock.isRunning)
+        rig.target = nil
+        _ = rig.engine.handle(Rig.wheel())
+        rig.clock.tick(600)
+        #expect(rig.resolves == 2)
+        let last = rig.out.filter { $0.phase != .ended }.last
+        #expect(last.map { abs($0.fy - $0.dy / 10) < 1e-4 } == true)   // voltou ao modo de pixel
+    }
+
+    /// Horizontal no Terminal também sai em linhas inteiras.
+    @Test func horizontalLineMode() {
+        let rig = terminalRig()
+        let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 0, wheel2: -1, wheel3: 0)!
+        _ = rig.engine.handle(e)
+        rig.clock.tick(600)
+        #expect(rig.out.reduce(0) { $0 + $1.dx } == -98)
+        for p in rig.out where p.phase != .ended { #expect(p.fx == p.dx / 14) }
     }
 }

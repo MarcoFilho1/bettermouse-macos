@@ -66,6 +66,8 @@ let engine = ScrollEngine(
     clock: FrameClock(),
     emitter: ScrollEmitter(post: { $0.post(tap: .cgSessionEventTap) })
 )
+// Aquece a consulta do app sob o cursor (a primeira chamada é mais lenta) antes do primeiro gesto.
+_ = TargetApp.bundleID(at: .zero)
 // Eventos emitidos dentro do callback (regra do clique) saem por CGEventTapPostEvent, antes do clique.
 let tap = EventTap(handler: { event, postAhead in engine.handle(event, postAhead: postAhead) })
 let delegate = AppDelegate(engine: engine, tap: tap, monitor: monitor, pointer: pointer, writer: writer)
