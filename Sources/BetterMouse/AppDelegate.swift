@@ -1,0 +1,141 @@
+import AppKit
+import BetterMouseCore
+import BetterMouseSystem
+
+/// Liga as peças: ajustes gravados, motor de rolagem, tap, cursor, barra de menus e janela.
+/// Toda mudança de ajuste passa por `store.onChange` e vale na hora, sem reiniciar.
+@MainActor
+final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    let store: SettingsStore
+    let monitor: DeviceMonitor
+    let engine: ScrollEngine
+    let tap: EventTap
+    private(set) var permission: AccessibilityWatcher!
+    private let writer: HIDServiceWriter?
+    private let pointer: PointerApplier?
+    /// Prévia da janela (BETTERMOUSE_PREVIEW=1): sem tap e sem mexer no cursor.
+    let preview: Bool
+
+    private var statusItem: StatusItem?
+    private var settingsWindow: SettingsWindowController?
+    /// Último ajuste de cursor gravado em cada aparelho conectado (evita regravar a cada mudança de rolagem).
+    private var appliedPointer: [DeviceKey: PointerSettings] = [:]
+    private var connectedKeys = Set<DeviceKey>()
+    private var observers: [NSObjectProtocol] = []
+
+    init(defaults: UserDefaults, preview: Bool) {
+        self.preview = preview
+        let store = SettingsStore(defaults: defaults)
+        self.store = store
+        let writer = preview ? nil : HIDServiceWriter()
+        self.writer = writer
+        pointer = writer.map { PointerApplier(writer: $0) }
+        var onDevices: (([ConnectedDevice]) -> Void)?
+        let monitor = DeviceMonitor(onChange: { onDevices?($0) })
+        self.monitor = monitor
+        let engine = ScrollEngine(
+            settings: { store.settings },
+            deviceForEvent: { monitor.lastActive },
+            clock: FrameClock(),
+            emitter: ScrollEmitter(post: { $0.post(tap: .cgSessionEventTap) })
+        )
+        self.engine = engine
+        // Eventos emitidos dentro do callback (regra do clique) saem por CGEventTapPostEvent, antes do clique.
+        tap = EventTap(handler: { event, postAhead in engine.handle(event, postAhead: postAhead) })
+        super.init()
+        permission = AccessibilityWatcher(tap: tap) { [weak self] in self?.permissionChanged() }
+        onDevices = { [weak self] devices in
+            MainActor.assumeIsolated { self?.devicesChanged(devices) }
+        }
+        store.onChange = { [weak self] old, new in self?.settingsChanged(from: old, to: new) }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // O serviço de ponteiro pode surgir depois do aparelho: grava de novo quando ele aparece.
+        writer?.onServiceAdded = { [weak self] key in
+            MainActor.assumeIsolated { self?.applyPointer(to: key, force: true) }
+        }
+        writer?.start()
+        monitor.start()
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reapplyAllPointers() }
+        })
+        // Aquece a consulta do app sob o cursor (a primeira chamada é mais lenta) antes do primeiro gesto.
+        _ = TargetApp.bundleID(at: .zero)
+        if !preview { permission.start() }
+        statusItem = StatusItem(app: self)
+        if preview { openSettings() }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        permission.stop()
+        engine.stop()
+        tap.stop()
+        PointerShutdown.run(applier: pointer, stopWriter: { writer?.stop() }, stopMonitor: { monitor.stop() })
+    }
+
+    // MARK: - Ajustes
+
+    private func settingsChanged(from old: AppSettings, to new: AppSettings) {
+        // Pausar com um gesto aberto: fecha o gesto antes (nenhum app fica com a rolagem presa).
+        if new.paused && !old.paused { engine.stop() }
+        for key in connectedKeys { applyPointer(to: key, force: false) }
+        statusItem?.refresh()
+        settingsWindow?.refresh()
+    }
+
+    /// Pausado = não mexe (o PointerApplier devolve os valores originais).
+    private func pointerSettings(for key: DeviceKey) -> PointerSettings {
+        store.settings.paused ? PointerSettings() : store.settings.settings(for: key).pointer
+    }
+
+    private func applyPointer(to key: DeviceKey, force: Bool) {
+        let wanted = pointerSettings(for: key)
+        guard force || appliedPointer[key] != wanted else { return }
+        pointer?.apply(wanted, to: key)
+        appliedPointer[key] = wanted
+    }
+
+    private func reapplyAllPointers() {
+        for key in connectedKeys { applyPointer(to: key, force: true) }
+    }
+
+    private func devicesChanged(_ devices: [ConnectedDevice]) {
+        let keys = Set(devices.map(\.key))
+        let arrived = keys.subtracting(connectedKeys)
+        for key in connectedKeys.subtracting(keys) { appliedPointer[key] = nil }
+        connectedKeys = keys
+        // Aparelho novo entra nos ajustes com os padrões e o nome dele (isso já grava o cursor pelo onChange).
+        for d in devices where arrived.contains(d.key) { store.registerIfNew(key: d.key, name: d.name) }
+        // Ao (re)conectar o macOS volta aos padrões dele: grava tudo de novo.
+        for key in arrived { applyPointer(to: key, force: true) }
+        settingsWindow?.refresh()
+    }
+
+    private func permissionChanged() {
+        statusItem?.refresh()
+        settingsWindow?.refresh()
+    }
+
+    // MARK: - Janela
+
+    func openSettings() {
+        if settingsWindow == nil {
+            let w = SettingsWindowController(app: self)
+            w.window?.delegate = self
+            settingsWindow = w
+        }
+        NSApp.activate()
+        settingsWindow?.showWindow(nil)
+        settingsWindow?.window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// A janela é solta ao fechar: nada dela fica na memória.
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === settingsWindow?.window else { return }
+        settingsWindow = nil
+        if preview { NSApp.terminate(nil) }
+    }
+}
