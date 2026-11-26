@@ -18,7 +18,8 @@ public final class ScrollEngine {
     private var flags: CGEventFlags = []
     private var lastMoveAt = -Double.infinity
     private var holdMs: Double = 0
-    private var holdAccel = HoldAcceleration()
+    private var holdAccelY = HoldAcceleration()
+    private var holdAccelX = HoldAcceleration()
     private let naturalScrolling: () -> Bool
     /// Bundle id do app sob o cursor do evento. Chamado só no primeiro passo de cada gesto.
     private let targetApp: (CGEvent) -> String?
@@ -107,29 +108,45 @@ public final class ScrollEngine {
         case .flipOnly:
             return emitter.flip(event)
         case .smooth(let steps, let axis):
-            if !animating && (animatorConfig.0 != s.curve || animatorConfig.1 != s.durationMs) {
-                animatorConfig = (s.curve, s.durationMs)
-                vertical = Self.makeAnimator(s)
-                horizontal = Self.makeAnimator(s)
-            }
-            flags = event.flags
-            holdMs = s.gestureHoldMs
-            // Relógio parado = gesto novo: decide aqui, uma só vez, se o app alvo usa o modo de linha.
-            if !clock.isRunning {
-                linePoints = s.lineModePoints(forBundleID: targetApp(event))
-                if let lp = linePoints { lineY.reset(pointsPerLine: lp); lineX.reset(pointsPerLine: lp) }
-            }
-            // Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
-            let t = now()
-            holdAccel.maxGain = s.holdMaxGain
-            holdAccel.rampMs = s.holdRampMs
-            let pixels = -steps * s.pixelsPerStep * holdAccel.gain(at: t, sign: steps > 0 ? 1 : -1)
-            switch axis {
-            case .vertical: vertical.addStep(pixels: pixels, at: t)
-            case .horizontal: horizontal.addStep(pixels: pixels, at: t)
-            }
-            if !clock.isRunning { clock.start() }
-            return nil
+            startStep(event, s)
+            addStep(steps, axis: axis, s)
+        case .diagonal(let v, let h):
+            startStep(event, s)
+            addStep(v, axis: .vertical, s)
+            addStep(h, axis: .horizontal, s)
+        }
+        if !clock.isRunning { clock.start() }
+        return nil
+    }
+
+    /// Preparação comum a cada passo: animadores, flags e (em gesto novo) o modo de linha do app alvo.
+    private func startStep(_ event: CGEvent, _ s: ScrollSettings) {
+        if !animating && (animatorConfig.0 != s.curve || animatorConfig.1 != s.durationMs) {
+            animatorConfig = (s.curve, s.durationMs)
+            vertical = Self.makeAnimator(s)
+            horizontal = Self.makeAnimator(s)
+        }
+        flags = event.flags
+        holdMs = s.gestureHoldMs
+        // Relógio parado = gesto novo: decide aqui, uma só vez, se o app alvo usa o modo de linha.
+        if !clock.isRunning {
+            linePoints = s.lineModePoints(forBundleID: targetApp(event))
+            if let lp = linePoints { lineY.reset(pointsPerLine: lp); lineX.reset(pointsPerLine: lp) }
+        }
+    }
+
+    /// Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
+    /// Cada eixo tem a sua aceleração de "segurar", para a diagonal não zerar o ganho do outro eixo.
+    private func addStep(_ steps: Double, axis: ScrollAction.Axis, _ s: ScrollSettings) {
+        let t = now()
+        let sign: Double = steps > 0 ? 1 : -1
+        switch axis {
+        case .vertical:
+            holdAccelY.maxGain = s.holdMaxGain; holdAccelY.rampMs = s.holdRampMs
+            vertical.addStep(pixels: -steps * s.pixelsPerStep * holdAccelY.gain(at: t, sign: sign), at: t)
+        case .horizontal:
+            holdAccelX.maxGain = s.holdMaxGain; holdAccelX.rampMs = s.holdRampMs
+            horizontal.addStep(pixels: -steps * s.pixelsPerStep * holdAccelX.gain(at: t, sign: sign), at: t)
         }
     }
 

@@ -90,9 +90,6 @@ private func classify(_ i: ScrollInput, _ st: ScrollSettings = s) -> ScrollActio
         #expect(classify(wheel(x: 1, inverted: true), o) == .flipOnly)
         #expect(classify(wheel(x: 1, inverted: false), o) == .passThrough)
     }
-    @Test func verticalWinsWhenBothAxesWithoutShift() {
-        #expect(classify(wheel(y: -1, x: 1)) == .smooth(steps: 1, axis: .vertical))
-    }
     @Test func zeroDeltaPassesThrough() {
         #expect(classify(wheel()) == .passThrough)
     }
@@ -106,5 +103,13 @@ private func classify(_ i: ScrollInput, _ st: ScrollSettings = s) -> ScrollActio
         o.direction = .natural
         #expect(classify(wheel(y: -1, inverted: true), o) == .passThrough)
         #expect(classify(wheel(y: -1, inverted: false), o) == .flipOnly)
+    }
+    @Test func bothAxesWithoutShiftAreDiagonal() {
+        // Teclado com cima + lado: um evento com os dois eixos.
+        #expect(classify(wheel(y: -1, x: -1)) == .diagonal(vertical: 1, horizontal: 1))
+        #expect(classify(wheel(y: 1, x: -1, inverted: true)) == .diagonal(vertical: 1, horizontal: -1))
+    }
+    @Test func shiftWithBothAxesStaysHorizontal() {
+        #expect(classify(wheel(y: -1, x: -1, shift: true)) == .smooth(steps: 1, axis: .horizontal))
     }
 }
