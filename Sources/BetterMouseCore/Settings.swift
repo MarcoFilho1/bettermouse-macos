@@ -27,10 +27,44 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     /// Tempo (ms) que o gesto fica aberto depois de a animação parar. Passos dentro desse tempo
     /// continuam o mesmo gesto, sem um novo `began` (menos "trancos" nos apps). O clique fecha na hora.
     public var gestureHoldMs: Double = 250
+    /// Apps (bundle id) que rolam por linha inteira e ignoram o delta em pontos (o Terminal rola
+    /// max(1, |ponto fixo|) linhas por evento). Nesses apps o motor anima igual, mas só envia eventos
+    /// de linhas inteiras.
+    public var lineModeApps: [String] = ["com.apple.Terminal"]
+    /// Pontos por linha no modo de linha: 100 pt por passo ≈ 7 linhas ≈ a mesma distância dos outros apps.
+    public var lineModePointsPerLine: Double = 14
 
     public var pixelsPerStep: Double { linesPerStep * pixelsPerLine }
 
+    /// Pontos por linha para o app alvo, ou nil quando o app não usa o modo de linha.
+    public func lineModePoints(forBundleID bundleID: String?) -> Double? {
+        guard let bundleID, lineModePointsPerLine > 0, lineModeApps.contains(bundleID) else { return nil }
+        return lineModePointsPerLine
+    }
+
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case direction, linesPerStep, pixelsPerLine, animated, durationMs, curve, shiftMakesHorizontal,
+             modifiersSkipAnimation, gestureHoldMs, lineModeApps, lineModePointsPerLine
+    }
+
+    /// Campo que falta no JSON (ajustes gravados por uma versão mais antiga) fica com o valor padrão.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = ScrollSettings()
+        direction = try c.decodeIfPresent(ScrollDirection.self, forKey: .direction) ?? d.direction
+        linesPerStep = try c.decodeIfPresent(Double.self, forKey: .linesPerStep) ?? d.linesPerStep
+        pixelsPerLine = try c.decodeIfPresent(Double.self, forKey: .pixelsPerLine) ?? d.pixelsPerLine
+        animated = try c.decodeIfPresent(Bool.self, forKey: .animated) ?? d.animated
+        durationMs = try c.decodeIfPresent(Double.self, forKey: .durationMs) ?? d.durationMs
+        curve = try c.decodeIfPresent(CurveKind.self, forKey: .curve) ?? d.curve
+        shiftMakesHorizontal = try c.decodeIfPresent(Bool.self, forKey: .shiftMakesHorizontal) ?? d.shiftMakesHorizontal
+        modifiersSkipAnimation = try c.decodeIfPresent(Bool.self, forKey: .modifiersSkipAnimation) ?? d.modifiersSkipAnimation
+        gestureHoldMs = try c.decodeIfPresent(Double.self, forKey: .gestureHoldMs) ?? d.gestureHoldMs
+        lineModeApps = try c.decodeIfPresent([String].self, forKey: .lineModeApps) ?? d.lineModeApps
+        lineModePointsPerLine = try c.decodeIfPresent(Double.self, forKey: .lineModePointsPerLine) ?? d.lineModePointsPerLine
+    }
 }
 
 public struct PointerSettings: Codable, Equatable, Sendable {
