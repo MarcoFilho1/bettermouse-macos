@@ -26,7 +26,6 @@ public final class ScrollEngine {
     /// Modo de linha do gesto atual (pontos por linha) ou nil. Decidido no início do gesto.
     private var linePoints: Double?
     private var lineY = LineQuantizer(pointsPerLine: 14)
-    private var lineX = LineQuantizer(pointsPerLine: 14)
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
@@ -141,7 +140,7 @@ public final class ScrollEngine {
         // Relógio parado = gesto novo: decide aqui, uma só vez, se o app alvo usa o modo de linha.
         if !clock.isRunning {
             linePoints = s.lineModePoints(forBundleID: targetApp(event))
-            if let lp = linePoints { lineY.reset(pointsPerLine: lp); lineX.reset(pointsPerLine: lp) }
+            if let lp = linePoints { lineY.reset(pointsPerLine: lp) }
         }
     }
 
@@ -162,12 +161,11 @@ public final class ScrollEngine {
 
     private func frame(at t: Double) {
         var dy = vertical.frame(at: t)
-        var dx = horizontal.frame(at: t)
+        let dx = horizontal.frame(at: t)
         if dx != 0 || dy != 0 || animating { lastMoveAt = t }
-        // Modo de linha: só linhas inteiras saem; quadros abaixo de uma linha não enviam nada.
+        // Modo de linha: no eixo vertical só linhas inteiras saem; o lateral segue em pixels.
         if linePoints != nil {
             dy = lineY.take(dy)
-            dx = lineX.take(dx)
         }
         // O gesto segue aberto por `holdMs` depois do último movimento.
         let active = animating || t - lastMoveAt < holdMs

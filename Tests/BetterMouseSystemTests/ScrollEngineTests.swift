@@ -371,13 +371,15 @@ final class Rig {
         #expect(last.map { abs($0.fy - $0.dy / 10) < 1e-4 } == true)   // voltou ao modo de pixel
     }
 
-    /// Horizontal no Terminal também sai em linhas inteiras.
-    @Test func horizontalLineMode() {
+    /// No modo de linha, o eixo lateral segue em pixels (no Maestri ele move o canvas; linhas inteiras davam trancos).
+    @Test func horizontalStaysInPixelsInLineMode() {
         let rig = terminalRig()
         let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 0, wheel2: -1, wheel3: 0)!
         _ = rig.engine.handle(e)
         rig.clock.tick(600)
-        #expect(rig.out.reduce(0) { $0 + $1.dx } == -98)
-        for p in rig.out where p.phase != .ended { #expect(p.fx == p.dx / 14) }
+        let moving = rig.out.filter { $0.phase != .ended }
+        #expect(abs(rig.out.reduce(0) { $0 + $1.dx } + rig.pixelsPerStep.rounded(.towardZero)) <= 1)
+        #expect(moving.contains { abs($0.dx) < 14 })            // passos menores que uma linha
+        for p in moving { #expect(abs(p.fx - p.dx / 10) < 1e-4) } // ponto fixo de pixel (ponto / 10)
     }
 }

@@ -45,9 +45,11 @@ public struct ScrollEmitter {
         let isEnd = d.phase == .ended
         let px: Double, py: Double, fx: Double, fy: Double
         if let lp = linePoints, lp > 0 {
-            px = isEnd ? 0 : d.dx
+            // Só o eixo vertical rola por linha (terminal). O lateral segue em pixels: no Maestri ele
+            // move o canvas, e em linhas inteiras dava trancos de 28 pt ao segurar a tecla (gravação 26/11).
+            px = isEnd ? 0 : whole(d.dx, remainder: &state.remX)
             py = isEnd ? 0 : d.dy
-            fx = (px / lp).rounded()
+            fx = px / Self.pointsPerFixedUnit
             fy = (py / lp).rounded()
         } else {
             px = isEnd ? 0 : whole(d.dx, remainder: &state.remX)
