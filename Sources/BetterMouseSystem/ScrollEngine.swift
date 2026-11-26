@@ -11,9 +11,9 @@ public final class ScrollEngine {
     private let emitter: ScrollEmitter
     private let now: () -> Double
 
-    private var vertical: ScrollAnimator
-    private var horizontal: ScrollAnimator
-    private var animatorConfig: (CurveKind, Double)
+    private var vertical: any StepAnimator
+    private var horizontal: any StepAnimator
+    private var animatorConfig: AnimatorConfig
     private var sequencer = PhaseSequencer()
     private var flags: CGEventFlags = []
     private var lastMoveAt = -Double.infinity
@@ -49,15 +49,25 @@ public final class ScrollEngine {
         self.emitter = emitter
         self.now = now
         let s = settings().newDeviceDefaults.scroll
-        animatorConfig = (s.curve, s.durationMs)
+        animatorConfig = AnimatorConfig(s)
         vertical = Self.makeAnimator(s)
         horizontal = Self.makeAnimator(s)
         clock.onFrame = { [weak self] t in self?.frame(at: t) }
     }
 
-    private static func makeAnimator(_ s: ScrollSettings) -> ScrollAnimator {
-        let curve: any ScrollCurve = s.curve == .linear ? LinearCurve() : ChromiumWindowsCurve()
-        return ScrollAnimator(curve: curve, durationMs: s.durationMs)
+    private struct AnimatorConfig: Equatable {
+        let curve: CurveKind, durationMs: Double, attackMs: Double, tailMs: Double
+        init(_ s: ScrollSettings) {
+            curve = s.curve; durationMs = s.durationMs; attackMs = s.fluidAttackMs; tailMs = s.fluidTailMs
+        }
+    }
+
+    private static func makeAnimator(_ s: ScrollSettings) -> any StepAnimator {
+        switch s.curve {
+        case .fluid: return FluidAnimator(attackMs: s.fluidAttackMs, tailMs: s.fluidTailMs)
+        case .linear: return ScrollAnimator(curve: LinearCurve(), durationMs: s.durationMs)
+        case .chromiumWindows: return ScrollAnimator(curve: ChromiumWindowsCurve(), durationMs: s.durationMs)
+        }
     }
 
     private var animating: Bool { vertical.isActive || horizontal.isActive }
@@ -121,8 +131,8 @@ public final class ScrollEngine {
 
     /// Preparação comum a cada passo: animadores, flags e (em gesto novo) o modo de linha do app alvo.
     private func startStep(_ event: CGEvent, _ s: ScrollSettings) {
-        if !animating && (animatorConfig.0 != s.curve || animatorConfig.1 != s.durationMs) {
-            animatorConfig = (s.curve, s.durationMs)
+        if !animating && animatorConfig != AnimatorConfig(s) {
+            animatorConfig = AnimatorConfig(s)
             vertical = Self.makeAnimator(s)
             horizontal = Self.makeAnimator(s)
         }

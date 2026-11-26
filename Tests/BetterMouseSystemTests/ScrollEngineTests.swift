@@ -32,7 +32,12 @@ final class Rig {
     var out: [Posted] = []
     /// Eventos enviados pelo poster do callback do tap (CGEventTapPostEvent no app).
     var ahead: [Posted] = []
-    var settings = AppSettings.initial
+    /// Os testes de tempo foram escritos para a curva do Chromium (para seco em 200 ms).
+    var settings: AppSettings = {
+        var s = AppSettings.initial
+        s.newDeviceDefaults.scroll.curve = .chromiumWindows
+        return s
+    }()
     var natural = false
     /// App sob o cursor que o resolvedor falso devolve, e quantas vezes ele foi chamado.
     var target: String?
@@ -90,6 +95,18 @@ final class Rig {
         #expect(rig.out.filter { $0.phase == .began }.count == 1)
         // Roda para o usuário, direção Windows → a vista desce → delta negativo no CGEvent.
         #expect(abs(rig.sumY - -rig.pixelsPerStep.rounded(.towardZero)) <= 1)
+    }
+
+    /// Curva fluida (padrão): mesma distância exata por passo, só com a cauda mais longa.
+    @Test func fluidCurveDeliversSameDistance() {
+        let rig = Rig()
+        rig.settings.newDeviceDefaults.scroll.curve = .fluid
+        #expect(rig.engine.handle(Rig.wheel()) == nil)
+        rig.clock.tick(2000)
+        #expect(rig.out.first?.phase == .began)
+        #expect(rig.out.last?.phase == .ended)
+        #expect(abs(rig.sumY - -rig.pixelsPerStep.rounded(.towardZero)) <= 1)
+        #expect(!rig.clock.isRunning)
     }
 
     @Test func clickMidAnimationEndsGestureFirst() {

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ScrollDirection: String, Codable, Sendable { case windows, natural }
-public enum CurveKind: String, Codable, Sendable { case chromiumWindows, linear }
+public enum CurveKind: String, Codable, Sendable { case chromiumWindows, linear, fluid }
 
 public struct DeviceKey: Codable, Hashable, Sendable {
     public var vendorID: Int
@@ -21,7 +21,12 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     public var pixelsPerLine: Double = 100.0 / 3   // Chromium Windows: 100 px por 3 linhas
     public var animated: Bool = true
     public var durationMs: Double = 200            // Chromium: 12 frames a 60 Hz (distância curta)
-    public var curve: CurveKind = .chromiumWindows
+    /// Fluido (padrão desde 26/11): subida rápida e cauda longa, como a inércia do LinearMouse.
+    /// O Windows (Chromium) para seco em ~200 ms e o Marco achou "robótico".
+    public var curve: CurveKind = .fluid
+    /// Modo fluido: tempo (ms) da subida e da cauda. Cauda maior = rolagem mais "solta".
+    public var fluidAttackMs: Double = 30
+    public var fluidTailMs: Double = 130
     public var shiftMakesHorizontal: Bool = true
     public var modifiersSkipAnimation: Bool = true
     /// Tempo (ms) que o gesto fica aberto depois de a animação parar. Passos dentro desse tempo
@@ -64,7 +69,7 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case direction, linesPerStep, pixelsPerLine, animated, durationMs, curve, shiftMakesHorizontal,
              modifiersSkipAnimation, gestureHoldMs, lineModeApps, lineModePointsPerLine,
-             holdMaxGain, holdRampMs
+             holdMaxGain, holdRampMs, fluidAttackMs, fluidTailMs
     }
 
     /// Campo que falta no JSON (ajustes gravados por uma versão mais antiga) fica com o valor padrão.
@@ -84,6 +89,8 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
         lineModePointsPerLine = try c.decodeIfPresent(Double.self, forKey: .lineModePointsPerLine) ?? d.lineModePointsPerLine
         holdMaxGain = try c.decodeIfPresent(Double.self, forKey: .holdMaxGain) ?? d.holdMaxGain
         holdRampMs = try c.decodeIfPresent(Double.self, forKey: .holdRampMs) ?? d.holdRampMs
+        fluidAttackMs = try c.decodeIfPresent(Double.self, forKey: .fluidAttackMs) ?? d.fluidAttackMs
+        fluidTailMs = try c.decodeIfPresent(Double.self, forKey: .fluidTailMs) ?? d.fluidTailMs
     }
 }
 
