@@ -36,6 +36,14 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
 
     public var pixelsPerStep: Double { linesPerStep * pixelsPerLine }
 
+    /// Teclado com teclas de rolagem (QMK): um toque manda 2 eventos e segurar manda ~12 por segundo.
+    /// Com 100 pt por evento o teclado anda demais; 40 pt dá ~80 pt por toque e ~480 pt/s segurando.
+    public static var keyboardDefault: ScrollSettings {
+        var s = ScrollSettings()
+        s.linesPerStep = 1.2
+        return s
+    }
+
     /// Pontos por linha para o app alvo, ou nil quando o app não usa o modo de linha.
     public func lineModePoints(forBundleID bundleID: String?) -> Double? {
         guard let bundleID, lineModePointsPerLine > 0, lineModeApps.contains(bundleID) else { return nil }
@@ -111,7 +119,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
             DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L"):
                 DeviceSettings(name: "Rapoo", pointer: PointerSettings(speed: 0.5105)),
             DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "vial:f64c2b3c"):
-                DeviceSettings(name: "silakka54", pointer: PointerSettings(speed: 0.6323)),
+                DeviceSettings(name: "silakka54", scroll: .keyboardDefault, pointer: PointerSettings(speed: 0.6323)),
         ],
         newDeviceDefaults: DeviceSettings(name: "Novo aparelho")
     )

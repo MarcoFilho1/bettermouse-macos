@@ -9,6 +9,8 @@ import Testing
     #expect(AppSettings.initial.settings(for: silakka).pointer == PointerSettings(speed: 0.6323, accelerationEnabled: false))
     #expect(AppSettings.initial.settings(for: rapoo).scroll.direction == .windows)
     #expect(AppSettings.initial.settings(for: rapoo).universalBackForward)
+    #expect(abs(AppSettings.initial.settings(for: silakka).scroll.pixelsPerStep - 40) < 0.001)
+    #expect(abs(AppSettings.initial.settings(for: rapoo).scroll.pixelsPerStep - 100) < 0.001)
 }
 
 @Test func unknownDeviceDoesNotTouchPointer() {
