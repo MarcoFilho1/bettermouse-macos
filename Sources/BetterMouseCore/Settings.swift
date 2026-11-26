@@ -37,10 +37,13 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     public var pixelsPerStep: Double { linesPerStep * pixelsPerLine }
 
     /// Teclado com teclas de rolagem (QMK): um toque manda 2 eventos e segurar manda ~12 por segundo.
-    /// Com 100 pt por evento o teclado anda demais; 40 pt dá ~80 pt por toque e ~480 pt/s segurando.
+    /// Teste real (26/11): 40 pt ficou bom no Terminal e lento no Chrome. Por isso o teclado anda
+    /// 80 pt por evento nos apps comuns e, no modo de linha, 28 pt por linha (~2,9 linhas por evento,
+    /// igual ao que ficou bom no Terminal).
     public static var keyboardDefault: ScrollSettings {
         var s = ScrollSettings()
-        s.linesPerStep = 1.2
+        s.linesPerStep = 2.4
+        s.lineModePointsPerLine = 28
         return s
     }
 
