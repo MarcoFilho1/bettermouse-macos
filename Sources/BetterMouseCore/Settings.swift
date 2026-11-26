@@ -34,6 +34,11 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     /// Pontos por linha no modo de linha: 100 pt por passo ≈ 7 linhas ≈ a mesma distância dos outros apps.
     public var lineModePointsPerLine: Double = 14
 
+    /// Aceleração ao segurar: ganho máximo (1 = desligada) e tempo até chegar nele.
+    /// Mouse: desligada (Windows não acelera a roda). Teclado: até 2x em 1,5 s.
+    public var holdMaxGain: Double = 1
+    public var holdRampMs: Double = 1500
+
     public var pixelsPerStep: Double { linesPerStep * pixelsPerLine }
 
     /// Teclado com teclas de rolagem (QMK): um toque manda 2 eventos e segurar manda ~12 por segundo.
@@ -44,6 +49,7 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
         var s = ScrollSettings()
         s.linesPerStep = 2.4
         s.lineModePointsPerLine = 28
+        s.holdMaxGain = 2
         return s
     }
 
@@ -57,7 +63,8 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case direction, linesPerStep, pixelsPerLine, animated, durationMs, curve, shiftMakesHorizontal,
-             modifiersSkipAnimation, gestureHoldMs, lineModeApps, lineModePointsPerLine
+             modifiersSkipAnimation, gestureHoldMs, lineModeApps, lineModePointsPerLine,
+             holdMaxGain, holdRampMs
     }
 
     /// Campo que falta no JSON (ajustes gravados por uma versão mais antiga) fica com o valor padrão.
@@ -75,6 +82,8 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
         gestureHoldMs = try c.decodeIfPresent(Double.self, forKey: .gestureHoldMs) ?? d.gestureHoldMs
         lineModeApps = try c.decodeIfPresent([String].self, forKey: .lineModeApps) ?? d.lineModeApps
         lineModePointsPerLine = try c.decodeIfPresent(Double.self, forKey: .lineModePointsPerLine) ?? d.lineModePointsPerLine
+        holdMaxGain = try c.decodeIfPresent(Double.self, forKey: .holdMaxGain) ?? d.holdMaxGain
+        holdRampMs = try c.decodeIfPresent(Double.self, forKey: .holdRampMs) ?? d.holdRampMs
     }
 }
 

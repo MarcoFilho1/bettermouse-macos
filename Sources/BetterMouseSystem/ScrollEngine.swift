@@ -18,6 +18,7 @@ public final class ScrollEngine {
     private var flags: CGEventFlags = []
     private var lastMoveAt = -Double.infinity
     private var holdMs: Double = 0
+    private var holdAccel = HoldAcceleration()
     private let naturalScrolling: () -> Bool
     /// Bundle id do app sob o cursor do evento. Chamado só no primeiro passo de cada gesto.
     private let targetApp: (CGEvent) -> String?
@@ -119,8 +120,10 @@ public final class ScrollEngine {
                 if let lp = linePoints { lineY.reset(pointsPerLine: lp); lineX.reset(pointsPerLine: lp) }
             }
             // Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
-            let pixels = -steps * s.pixelsPerStep
             let t = now()
+            holdAccel.maxGain = s.holdMaxGain
+            holdAccel.rampMs = s.holdRampMs
+            let pixels = -steps * s.pixelsPerStep * holdAccel.gain(at: t, sign: steps > 0 ? 1 : -1)
             switch axis {
             case .vertical: vertical.addStep(pixels: pixels, at: t)
             case .horizontal: horizontal.addStep(pixels: pixels, at: t)
