@@ -42,6 +42,9 @@ final class Rig {
     /// App sob o cursor que o resolvedor falso devolve, e quantas vezes ele foi chamado.
     var target: String?
     var resolves = 0
+    /// App da frente que o cache falso devolve, e os gestos de voltar/avançar postados.
+    var front: String?
+    var swipes: [SwipeSide] = []
 
     static func record(_ e: CGEvent, into list: inout [Posted]) {
         guard e.type == .scrollWheel else { return }
@@ -66,7 +69,9 @@ final class Rig {
         return ScrollEngine(settings: { [unowned self] in self.settings }, deviceForEvent: { nil },
                             clock: clock, emitter: emitter, now: { [unowned self] in self.clock.time },
                             naturalScrolling: { [unowned self] in self.natural },
-                            targetApp: { [unowned self] _ in self.resolves += 1; return self.target })
+                            targetApp: { [unowned self] _ in self.resolves += 1; return self.target },
+                            frontmostApp: { [unowned self] in self.front },
+                            postSwipe: { [unowned self] side, _ in self.swipes.append(side) })
     }()
 
     var pixelsPerStep: Double { settings.newDeviceDefaults.scroll.pixelsPerStep }
@@ -411,5 +416,60 @@ final class Rig {
         #expect(abs(rig.out.reduce(0) { $0 + $1.dx } + rig.pixelsPerStep.rounded(.towardZero)) <= 1)
         #expect(moving.contains { abs($0.dx) < 14 })            // passos menores que uma linha
         for p in moving { #expect(abs(p.fx - p.dx / 10) < 1e-4) } // ponto fixo de pixel (ponto / 10)
+    }
+
+    // MARK: - Voltar e avançar
+
+    static func button(_ n: Int64, down: Bool) -> CGEvent {
+        let e = CGEvent(mouseEventSource: nil, mouseType: down ? .otherMouseDown : .otherMouseUp,
+                        mouseCursorPosition: .zero, mouseButton: CGMouseButton(rawValue: UInt32(n))!)!
+        e.setIntegerValueField(.mouseEventButtonNumber, value: n)
+        return e
+    }
+
+    @Test func backInSafariBecomesSwipeAndSwallowsBothEvents() {
+        let rig = Rig()
+        rig.front = "com.apple.Safari"
+        #expect(rig.handleInTap(Self.button(3, down: true)) == nil)
+        #expect(rig.handleInTap(Self.button(3, down: false)) == nil)
+        #expect(rig.swipes == [.left])
+    }
+
+    @Test func forwardInChromeKeepsTheButton() {
+        let rig = Rig()
+        rig.front = "com.google.Chrome"
+        #expect(rig.handleInTap(Self.button(4, down: true)) != nil)
+        #expect(rig.handleInTap(Self.button(4, down: false)) != nil)
+        #expect(rig.swipes.isEmpty)
+    }
+
+    @Test func upAfterAppSwitchFollowsItsDown() {
+        // down no Chrome (botão segue), troca para o Finder antes de soltar: o up também segue.
+        let rig = Rig()
+        rig.front = "com.google.Chrome"
+        #expect(rig.handleInTap(Self.button(3, down: true)) != nil)
+        rig.front = "com.apple.finder"
+        #expect(rig.handleInTap(Self.button(3, down: false)) != nil)
+    }
+
+    @Test func backForwardOffOrPausedKeepsTheButton() {
+        let rig = Rig()
+        rig.front = "com.apple.Safari"
+        rig.settings.newDeviceDefaults.universalBackForward = false
+        #expect(rig.handleInTap(Self.button(3, down: true)) != nil)
+        rig.settings.newDeviceDefaults.universalBackForward = true
+        rig.settings.paused = true
+        #expect(rig.handleInTap(Self.button(3, down: true)) != nil)
+        #expect(rig.swipes.isEmpty)
+    }
+
+    @Test func sideButtonStillEndsOpenScrollGesture() {
+        let rig = Rig()
+        rig.front = "com.apple.Safari"
+        _ = rig.handleInTap(Rig.wheel())
+        rig.clock.tick(16)
+        _ = rig.handleInTap(Self.button(3, down: true))
+        #expect(rig.ahead.last?.phase == .ended)
+        #expect(rig.swipes == [.left])
     }
 }

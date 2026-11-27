@@ -16,7 +16,7 @@ struct SettingsView: View {
                 case .scroll: ScrollPage(model: model)
                 case .lineMode: LineModePage(model: model)
                 case .pointer: PointerPage(model: model)
-                case .buttons: ButtonsPage()
+                case .buttons: ButtonsPage(model: model)
                 case .general: GeneralPage(model: model)
                 }
             }
@@ -561,21 +561,21 @@ private struct PointerPage: View {
 // MARK: - Botões
 
 private struct ButtonsPage: View {
+    @Bindable var model: SettingsModel
+
     var body: some View {
         Form {
             Section {
-                LabeledContent {
-                    Text("Em breve")
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(.quaternary))
-                        .foregroundStyle(.secondary)
-                } label: {
+                Toggle(isOn: model.backForward) {
                     Text("Botões laterais voltam e avançam")
-                    Text("No navegador, no Finder e em outros apps. Chega na próxima atualização.")
+                    Text("O botão de trás volta para a página ou pasta anterior. O da frente avança.")
                 }
             } header: {
                 Text("Voltar e avançar")
+            } footer: {
+                Text("No Safari, no Finder e em outros apps da Apple, o BetterMouse transforma o botão no gesto de deslizar do trackpad, porque esses apps não entendem o botão. No Chrome e na maioria dos apps, o botão segue como está.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
