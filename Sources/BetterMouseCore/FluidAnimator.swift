@@ -80,3 +80,32 @@ public struct FluidAnimator: StepAnimator {
         }
     }
 }
+
+public extension ScrollSettings {
+    /// Animador da curva escolhida (o motor e a prévia da janela usam o mesmo).
+    func makeAnimator() -> any StepAnimator {
+        switch curve {
+        case .fluid: return FluidAnimator(attackMs: fluidAttackMs, tailMs: fluidTailMs)
+        case .linear: return ScrollAnimator(curve: LinearCurve(), durationMs: durationMs)
+        case .chromiumWindows: return ScrollAnimator(curve: ChromiumWindowsCurve(), durationMs: durationMs)
+        }
+    }
+
+    /// Posição (px, acumulada) a cada `stepMs` para passos dados nos tempos `stepTimes` (ms).
+    /// Sem animação, cada passo pula na hora. Usado pela prévia da janela.
+    func trajectory(stepTimes: [Double], durationMs total: Double, stepMs: Double = 4) -> [Double] {
+        var a = makeAnimator()
+        var out: [Double] = []
+        var pos = 0.0, t = 0.0, next = 0
+        while t <= total {
+            while next < stepTimes.count, stepTimes[next] <= t {
+                if animated { a.addStep(pixels: pixelsPerStep, at: stepTimes[next]) } else { pos += pixelsPerStep }
+                next += 1
+            }
+            if animated { pos += a.frame(at: t) }
+            out.append(pos)
+            t += stepMs
+        }
+        return out
+    }
+}

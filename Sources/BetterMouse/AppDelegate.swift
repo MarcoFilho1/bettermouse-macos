@@ -68,6 +68,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = StatusItem(app: self)
         NSApp.mainMenu = Self.keyMenu()
         if preview { openSettings() }
+        if preview, let dir = ProcessInfo.processInfo.environment["BETTERMOUSE_SNAPSHOT"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.settingsWindow?.snapshot(to: dir) { NSApp.terminate(nil) }
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

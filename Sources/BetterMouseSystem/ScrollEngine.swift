@@ -63,13 +63,7 @@ public final class ScrollEngine {
         }
     }
 
-    private static func makeAnimator(_ s: ScrollSettings) -> any StepAnimator {
-        switch s.curve {
-        case .fluid: return FluidAnimator(attackMs: s.fluidAttackMs, tailMs: s.fluidTailMs)
-        case .linear: return ScrollAnimator(curve: LinearCurve(), durationMs: s.durationMs)
-        case .chromiumWindows: return ScrollAnimator(curve: ChromiumWindowsCurve(), durationMs: s.durationMs)
-        }
-    }
+    private static func makeAnimator(_ s: ScrollSettings) -> any StepAnimator { s.makeAnimator() }
 
     private var animating: Bool { vertical.isActive || horizontal.isActive }
 
