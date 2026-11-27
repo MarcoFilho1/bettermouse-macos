@@ -16,7 +16,7 @@ struct SettingsView: View {
                 case .scroll: ScrollPage(model: model)
                 case .lineMode: LineModePage(model: model)
                 case .pointer: PointerPage(model: model)
-                case .buttons: ButtonsPage(model: model)
+                case .buttons: ButtonsPage()
                 case .general: GeneralPage(model: model)
                 }
             }
@@ -191,6 +191,8 @@ private struct SliderRow: View {
             .labelsHidden()
             .font(.caption)
             .foregroundStyle(.secondary)
+            .accessibilityLabel(title)
+            .accessibilityValue(format(value))
             if let help {
                 Text(help)
                     .font(.callout)
@@ -202,7 +204,7 @@ private struct SliderRow: View {
     }
 }
 
-/// Botão de restaurar com confirmação (diz o que volta e para qual aparelho).
+/// Botão de restaurar fora de cartão, no canto direito, com confirmação.
 private struct ResetSection: View {
     let title: String
     let what: String
@@ -212,6 +214,7 @@ private struct ResetSection: View {
 
     var body: some View {
         Section {
+        } footer: {
             HStack {
                 Spacer()
                 Button(title) { asking = true }
@@ -232,11 +235,14 @@ private func decimal(_ v: Double, _ places: Int) -> String {
     v.formatted(.number.precision(.fractionLength(places)).locale(Locale(identifier: "pt_BR")))
 }
 
+private func lines(_ v: Double) -> String {
+    v == 1 ? "1 linha de texto" : "\(decimal(v, v.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1)) linhas de texto"
+}
+
 // MARK: - Rolagem
 
 private struct ScrollPage: View {
     @Bindable var model: SettingsModel
-    @State private var showFine = ProcessInfo.processInfo.environment["BETTERMOUSE_SNAPSHOT"] != nil
 
     var body: some View {
         let s = model.scroll
@@ -255,29 +261,38 @@ private struct ScrollPage: View {
             Section("Distância e direção") {
                 SliderRow(title: "Distância de cada passo da roda",
                           value: model.scroll(\.linesPerStep), range: 0.5...8, step: 0.1,
-                          low: "Curta", high: "Longa",
-                          format: { "\(Int(($0 * s.pixelsPerLine).rounded())) px · \(decimal($0, 1)) linhas" },
+                          low: "Curta", high: "Longa", format: lines,
                           help: "A mesma distância vale em todos os apps.")
-                Picker("Direção", selection: model.scroll(\.direction)) {
-                    Text("Como no Windows").tag(ScrollDirection.windows)
-                    Text("Natural, como no trackpad").tag(ScrollDirection.natural)
+                    .help("\(Int(s.pixelsPerStep.rounded())) pontos por passo")
+                Picker("Ao girar a roda para baixo", selection: model.scroll(\.direction)) {
+                    Text("A página desce").tag(ScrollDirection.windows)
+                    Text("A página sobe (natural, como no trackpad)").tag(ScrollDirection.natural)
                 }
                 .pickerStyle(.radioGroup)
             }
 
             Section {
-                DisclosureGroup("Ajuste fino", isExpanded: $showFine) {
-                    FineTuning(model: model)
-                }
-            } footer: {
-                if !showFine {
-                    Text("Arranque, desaceleração, aceleração ao segurar e teclas modificadoras.")
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ajuste fino")
+                        Text(fineSummary(s)).font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Ajustar…") { model.showFineTuning = true }
                 }
             }
 
             ResetSection(title: "Restaurar padrões da rolagem…", what: "Os ajustes de rolagem",
                          device: model.selectedEntry.name) { model.reset(.scroll) }
         }
+        .sheet(isPresented: $model.showFineTuning) { FineTuningSheet(model: model) }
+    }
+
+    private func fineSummary(_ s: ScrollSettings) -> String {
+        var parts: [String] = []
+        if s.animated { parts.append(s.curve == .fluid ? "Desaceleração \(ms(s.fluidTailMs))" : "Duração \(ms(s.durationMs))") }
+        parts.append(s.holdMaxGain > 1 ? "acelera até \(decimal(s.holdMaxGain, 1))×" : "sem aceleração")
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -288,8 +303,8 @@ private struct StylePicker: View {
         switch style {
         case .smooth: ("Suave", "Começa rápido e para devagar")
         case .extraSmooth: ("Bem suave", "Desliza por mais tempo")
-        case .windows: ("Windows", "Igual ao Chrome no Windows")
-        case .instant: ("Sem animação", "Pula na hora, sem deslizar")
+        case .windows: ("Windows", "Para logo, sem deslizar")
+        case .instant: ("Sem animação", "Pula na hora")
         case .custom: ("Personalizado", "")
         }
     }
@@ -303,9 +318,17 @@ private struct StylePicker: View {
                 Button { model.apply(style) } label: {
                     VStack(alignment: .leading, spacing: 8) {
                         StyleCurve(settings: preview(style), color: selected ? .accentColor : .secondary)
-                            .frame(height: 34)
+                            .frame(height: 30)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(name).font(.system(size: 12, weight: .semibold))
+                            HStack(spacing: 4) {
+                                Text(name).font(.system(size: 12, weight: .semibold))
+                                if style == .smooth {
+                                    Text("padrão").font(.system(size: 9, weight: .medium))
+                                        .padding(.horizontal, 4).padding(.vertical, 1)
+                                        .background(Capsule().fill(.quaternary))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                             Text(desc).font(.caption).foregroundStyle(.secondary)
                                 .lineLimit(2, reservesSpace: true)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -321,11 +344,14 @@ private struct StylePicker: View {
                     .contentShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
+                .focusable()
                 .accessibilityLabel("\(name). \(desc)")
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Estilo da rolagem")
     }
 
     private func preview(_ style: ScrollStyle) -> ScrollSettings {
@@ -335,62 +361,88 @@ private struct StylePicker: View {
     }
 }
 
-private struct FineTuning: View {
+/// Folha "Ajuste fino": só os parâmetros do estilo escolhido, em seções nativas.
+private struct FineTuningSheet: View {
     @Bindable var model: SettingsModel
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let s = model.scroll
-        VStack(alignment: .leading, spacing: 14) {
-            Toggle("Animar a rolagem", isOn: model.scroll(\.animated))
-            if s.animated {
-                Picker("Tipo de animação", selection: model.scroll(\.curve)) {
-                    Text("Fluida").tag(CurveKind.fluid)
-                    Text("Windows").tag(CurveKind.chromiumWindows)
-                    Text("Linear").tag(CurveKind.linear)
+        VStack(spacing: 0) {
+            Form {
+                Section {
+                    if !s.animated {
+                        Text("O estilo Sem animação não tem movimento para ajustar.")
+                            .foregroundStyle(.secondary)
+                    } else if s.curve == .fluid {
+                        SliderRow(title: "Arranque", value: model.scroll(\.fluidAttackMs), range: 10...120, step: 5,
+                                  low: "Imediato", high: "Suave", format: ms,
+                                  help: "Quanto tempo a rolagem leva para pegar velocidade.")
+                        SliderRow(title: "Desaceleração", value: model.scroll(\.fluidTailMs), range: 40...400, step: 10,
+                                  low: "Curta", high: "Longa", format: ms,
+                                  help: "Quanto tempo a página continua deslizando depois do passo. Maior = mais solta.")
+                    } else {
+                        SliderRow(title: "Duração de cada passo", value: model.scroll(\.durationMs), range: 80...500,
+                                  step: 10, low: "Rápida", high: "Lenta", format: ms)
+                    }
+                } header: {
+                    Text("Movimento do estilo \(styleName)")
                 }
-                if s.curve == .fluid {
-                    SliderRow(title: "Arranque", value: model.scroll(\.fluidAttackMs), range: 10...120, step: 5,
-                              low: "Imediato", high: "Suave", format: ms,
-                              help: "Quanto tempo a rolagem leva para pegar velocidade.")
-                    SliderRow(title: "Desaceleração", value: model.scroll(\.fluidTailMs), range: 40...400, step: 10,
-                              low: "Curta", high: "Longa", format: ms,
-                              help: "Quanto tempo a página continua deslizando depois do passo. Maior = mais solta.")
-                } else {
-                    SliderRow(title: "Duração de cada passo", value: model.scroll(\.durationMs), range: 80...500,
-                              step: 10, low: "Rápida", high: "Lenta", format: ms)
+
+                Section {
+                    Toggle(isOn: Binding(get: { s.holdMaxGain > 1 },
+                                         set: { on in model.edit { $0.scroll.holdMaxGain = on ? 2 : 1 } })) {
+                        Text("Acelerar ao rolar sem parar")
+                        Text("Segurar a tecla de rolagem, ou girar a roda sem parar, aumenta a distância aos poucos.")
+                    }
+                    if s.holdMaxGain > 1 {
+                        SliderRow(title: "Velocidade máxima", value: model.scroll(\.holdMaxGain), range: 1.2...4,
+                                  step: 0.1, low: "Pouca", high: "Muita", format: { "até \(decimal($0, 1))×" })
+                        SliderRow(title: "Tempo até a velocidade máxima", value: model.scroll(\.holdRampMs),
+                                  range: 300...4000, step: 100, low: "Rápido", high: "Devagar",
+                                  format: { "\(decimal($0 / 1000, 1)) s" })
+                    }
+                } header: {
+                    Text("Rolar sem parar")
+                }
+
+                Section {
+                    SliderRow(title: "Juntar passos rápidos", value: model.scroll(\.gestureHoldMs), range: 0...600,
+                              step: 10, low: "Nunca", high: "Mais tempo", format: ms,
+                              help: "Passos da roda dentro deste tempo viram um movimento só. Evita trancos ao rolar rápido.")
+                } header: {
+                    Text("Rolagem rápida")
+                }
+
+                Section {
+                    Toggle("Shift + roda rola para o lado", isOn: model.scroll(\.shiftMakesHorizontal))
+                    Toggle(isOn: model.scroll(\.modifiersSkipAnimation)) {
+                        Text("⌘, ⌥ ou ⌃ + roda rola sem animação")
+                        Text("Assim o zoom e outros atalhos com a roda continuam precisos.")
+                    }
+                } header: {
+                    Text("Atalhos com a roda")
                 }
             }
-
-            Divider()
-
-            Toggle(isOn: Binding(get: { s.holdMaxGain > 1 },
-                                 set: { on in model.edit { $0.scroll.holdMaxGain = on ? 2 : 1 } })) {
-                Text("Acelerar ao rolar sem parar")
-                Text("Útil para teclas de rolagem: segurar a tecla aumenta a distância aos poucos.")
+            .formStyle(.grouped)
+            HStack {
+                Text("As mudanças valem na hora.").font(.callout).foregroundStyle(.secondary)
+                Spacer()
+                Button("OK") { dismiss() }.keyboardShortcut(.defaultAction)
             }
-            if s.holdMaxGain > 1 {
-                SliderRow(title: "Velocidade máxima", value: model.scroll(\.holdMaxGain), range: 1.2...4, step: 0.1,
-                          low: "1,2×", high: "4×", format: { "\(decimal($0, 1))×" })
-                SliderRow(title: "Tempo até a velocidade máxima", value: model.scroll(\.holdRampMs),
-                          range: 300...4000, step: 100, low: "Rápido", high: "Devagar",
-                          format: { "\(decimal($0 / 1000, 1)) s" })
-            }
-
-            Divider()
-
-            SliderRow(title: "Juntar passos rápidos", value: model.scroll(\.gestureHoldMs), range: 0...600, step: 10,
-                      low: "Nunca", high: "Mais tempo", format: ms,
-                      help: "Passos da roda dentro deste tempo viram um movimento só. Evita trancos ao rolar rápido.")
-
-            Divider()
-
-            Toggle("Shift + roda rola para o lado", isOn: model.scroll(\.shiftMakesHorizontal))
-            Toggle(isOn: model.scroll(\.modifiersSkipAnimation)) {
-                Text("⌘, ⌥ ou ⌃ + roda rola sem animação")
-                Text("Assim o zoom e outros atalhos com a roda continuam precisos.")
-            }
+            .padding(16)
         }
-        .padding(.top, 8)
+        .frame(width: 520, height: 600)
+    }
+
+    private var styleName: String {
+        switch model.style {
+        case .smooth: "Suave"
+        case .extraSmooth: "Bem suave"
+        case .windows: "Windows"
+        case .instant: "Sem animação"
+        case .custom: "Personalizado"
+        }
     }
 }
 
@@ -404,7 +456,7 @@ private struct LineModePage: View {
         Form {
             Section {
                 if s.lineModeApps.isEmpty {
-                    Text("Nenhum app. Adicione um terminal para a rolagem nele ter a mesma distância dos outros apps.")
+                    Text("Nenhum app na lista.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(s.lineModeApps, id: \.self) { id in
@@ -415,10 +467,7 @@ private struct LineModePage: View {
                             else { Image(systemName: "app.dashed").resizable().foregroundStyle(.secondary) }
                         }
                         .frame(width: 24, height: 24)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(info.name)
-                            Text(id).font(.caption).foregroundStyle(.secondary)
-                        }
+                        Text(info.name)
                         Spacer()
                         Button(role: .destructive) { model.removeLineApp(id) } label: {
                             Image(systemName: "minus.circle.fill")
@@ -429,6 +478,7 @@ private struct LineModePage: View {
                         .help("Tirar \(info.name) da lista")
                         .accessibilityLabel("Tirar \(info.name) da lista")
                     }
+                    .help(id)
                 }
                 HStack {
                     Spacer()
@@ -452,21 +502,18 @@ private struct LineModePage: View {
             } header: {
                 Text("Apps que rolam por linha")
             } footer: {
-                Text("Terminais rolam linhas inteiras e contam cada movimento como pelo menos uma linha. Nestes apps o BetterMouse envia só linhas inteiras, para a distância ficar igual à dos outros apps. No Maestri, isso vale também para a rolagem vertical do quadro.")
+                Text("Terminais rolam por linhas inteiras. Nestes apps, o BetterMouse ajusta a rolagem para andar a mesma distância dos outros apps.")
             }
 
-            Section("Altura da linha") {
-                SliderRow(title: "Pontos por linha", value: model.scroll(\.lineModePointsPerLine), range: 6...40, step: 1,
-                          low: "Mais linhas", high: "Menos linhas",
-                          format: { v in
-                              let lines = s.pixelsPerStep / max(v, 1)
-                              return "\(Int(v)) px · ~\(Int(lines.rounded())) linhas por passo"
-                          },
-                          help: "Ajuste até um passo da roda andar no terminal o mesmo que nos outros apps.")
+            Section {
+                SliderRow(title: "Altura da linha do terminal", value: model.scroll(\.lineModePointsPerLine),
+                          range: 6...40, step: 1, low: "Pequena", high: "Grande",
+                          format: { "\(Int($0)) pt" },
+                          help: "Se o terminal rola mais que os outros apps, aumente. Se rola menos, diminua.")
             }
 
-            ResetSection(title: "Restaurar padrões da rolagem…", what: "Os ajustes de rolagem, incluindo esta lista,",
-                         device: model.selectedEntry.name) { model.reset(.scroll) }
+            ResetSection(title: "Restaurar a lista e a altura…", what: "A lista de apps e a altura da linha",
+                         device: model.selectedEntry.name) { model.reset(.lineMode) }
         }
     }
 }
@@ -490,7 +537,7 @@ private struct PointerPage: View {
                               value: Binding(get: { model.device.pointer.speed ?? 0.5 },
                                              set: { v in model.edit { $0.pointer.speed = v } }),
                               range: 0...1, low: "Lenta", high: "Rápida",
-                              format: { decimal($0, 4) })
+                              format: { "\(Int(($0 * 100).rounded()))%" })
                 }
             } header: {
                 Text("Velocidade")
@@ -499,7 +546,7 @@ private struct PointerPage: View {
             Section {
                 Toggle(isOn: model.pointer(\.accelerationEnabled)) {
                     Text("Aceleração do macOS")
-                    Text("Desligada: o cursor anda sempre a mesma distância para o mesmo movimento da mão, como no Windows sem \"aumentar precisão\".")
+                    Text("Ligada: o cursor vai mais longe quando você move a mão rápido (padrão do Mac). Desligada: o mesmo movimento da mão leva sempre à mesma distância.")
                 }
             } header: {
                 Text("Aceleração")
@@ -514,21 +561,21 @@ private struct PointerPage: View {
 // MARK: - Botões
 
 private struct ButtonsPage: View {
-    @Bindable var model: SettingsModel
-
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: Binding(get: { model.device.universalBackForward },
-                                     set: { v in model.edit { $0.universalBackForward = v } })) {
+                LabeledContent {
+                    Text("Em breve")
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(.quaternary))
+                        .foregroundStyle(.secondary)
+                } label: {
                     Text("Botões laterais voltam e avançam")
-                    Text("No navegador, no Finder e em outros apps.")
+                    Text("No navegador, no Finder e em outros apps. Chega na próxima atualização.")
                 }
-                .disabled(true)
             } header: {
                 Text("Voltar e avançar")
-            } footer: {
-                Label("Ainda não funciona nesta versão. Esta parte chega na próxima atualização.", systemImage: "clock")
             }
         }
     }

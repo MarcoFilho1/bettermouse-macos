@@ -27,48 +27,104 @@ struct StyleCurve: View {
     }
 }
 
-/// Prévia ao vivo: uma página de exemplo rola 3 passos da roda com os ajustes atuais.
-/// Roda de novo ao clicar em "Testar" e sempre que os ajustes de animação mudam.
+/// Texto de exemplo com linhas numeradas: a mesma altura de linha na prévia e na área de teste,
+/// para a distância ficar visível ("3 passos = 9 linhas").
+private enum SampleText {
+    static let lineHeight: CGFloat = 100.0 / 3   // 1 linha da roda = 33,3 px, como no motor
+    static let count = 80
+
+    static func row(_ n: Int) -> some View {
+        HStack(spacing: 10) {
+            Text("\(n)")
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundStyle(.tertiary)
+                .frame(width: 22, alignment: .trailing)
+            Text(n % 5 == 1 ? "Linha \(n)" : "Linha \(n) do texto de exemplo")
+                .font(.system(size: 12, weight: n % 5 == 1 ? .semibold : .regular))
+                .foregroundStyle(n % 5 == 1 ? .primary : .secondary)
+            Spacer(minLength: 0)
+        }
+        .frame(height: lineHeight)
+        .padding(.horizontal, 10)
+    }
+}
+
+/// Prévia ao vivo: o texto rola 3 passos da roda com os ajustes atuais (o mesmo animador do motor).
+/// Roda ao abrir, pelo botão e quando um ajuste de movimento para de mudar por 300 ms.
+/// Com "Reduzir movimento" ligado, só roda pelo botão.
 struct ScrollPreview: View {
     let settings: ScrollSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date.distantPast
     @State private var path: [Double] = []
+    @State private var pending: DispatchWorkItem?
 
     private static let stepTimes: [Double] = [0, 110, 220]
     private static let total = 1600.0
     private static let stepMs = 4.0
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            TimelineView(.animation(paused: Date().timeIntervalSince(start) * 1000 > Self.total + 100)) { tl in
-                page(offset: offset(at: tl.date))
+        HStack(alignment: .top, spacing: 14) {
+            box(title: "Prévia: 3 passos da roda") {
+                TimelineView(.animation(paused: Date().timeIntervalSince(start) * 1000 > Self.total + 100)) { tl in
+                    Color.clear.overlay(alignment: .top) {
+                        VStack(spacing: 0) {
+                            ForEach(1...14, id: \.self) { SampleText.row($0) }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .offset(y: -offset(at: tl.date))
+                    }
+                }
+                .clipped()
+                .accessibilityHidden(true)
+            } footer: {
+                Button("Ver de novo") { run() }.controlSize(.small)
             }
-            .frame(width: 210, height: 118)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.separator))
-            .accessibilityLabel("Prévia da rolagem")
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Prévia")
-                    .font(.headline)
-                Text("A página ao lado rola 3 passos da roda com estes ajustes.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Testar de novo") { run() }
-                    .controlSize(.small)
+            box(title: "Role aqui com o seu mouse") {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(1...SampleText.count, id: \.self) { SampleText.row($0) }
+                    }
+                }
+                .accessibilityLabel("Área para testar a rolagem com o mouse")
+            } footer: {
+                Text("Os ajustes valem na hora.").font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
-        .onAppear { run() }
-        .onChange(of: key) { run() }
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { if !reduceMotion { run() } }
+        .onChange(of: key) { schedule() }
+    }
+
+    private func box<Content: View, Footer: View>(title: String, @ViewBuilder content: () -> Content,
+                                                  @ViewBuilder footer: () -> Footer) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            content()
+                .frame(height: 130)
+                .frame(maxWidth: .infinity)
+                .background(Color(nsColor: .textBackgroundColor))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.separator))
+            footer().frame(height: 20)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     /// Só o que muda o movimento dispara a prévia de novo.
     private var key: [Double] {
         [settings.animated ? 1 : 0, settings.fluidAttackMs, settings.fluidTailMs, settings.durationMs,
          settings.pixelsPerStep, settings.curve == .fluid ? 0 : (settings.curve == .linear ? 1 : 2)]
+    }
+
+    private func schedule() {
+        pending?.cancel()
+        guard !reduceMotion else { return }
+        let work = DispatchWorkItem { run() }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
 
     private func run() {
@@ -79,29 +135,8 @@ struct ScrollPreview: View {
     private func offset(at date: Date) -> Double {
         guard !path.isEmpty else { return 0 }
         let ms = date.timeIntervalSince(start) * 1000
-        let i = min(max(Int(ms / Self.stepMs), 0), path.count - 1)
+        guard ms >= 0 else { return 0 }
+        let i = min(Int(ms / Self.stepMs), path.count - 1)
         return path[i]
-    }
-
-    /// Página de exemplo: título e linhas de texto em blocos que se repetem.
-    private func page(offset: Double) -> some View {
-        Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(nsColor: .textBackgroundColor)))
-            let block = 132.0
-            let shift = offset.truncatingRemainder(dividingBy: block)
-            var y = -shift
-            var row = Int(offset / block)
-            while y < size.height {
-                let widths: [CGFloat] = row % 2 == 0 ? [0.55, 0.9, 0.82, 0.88, 0.6] : [0.4, 0.86, 0.92, 0.7, 0.8]
-                ctx.fill(Path(roundedRect: CGRect(x: 14, y: y + 12, width: (size.width - 28) * widths[0], height: 9),
-                              cornerRadius: 3), with: .color(.primary.opacity(0.35)))
-                for (j, w) in widths.dropFirst().enumerated() {
-                    let r = CGRect(x: 14, y: y + 34 + CGFloat(j) * 20, width: (size.width - 28) * w, height: 6)
-                    ctx.fill(Path(roundedRect: r, cornerRadius: 3), with: .color(.primary.opacity(0.18)))
-                }
-                y += block
-                row += 1
-            }
-        }
     }
 }

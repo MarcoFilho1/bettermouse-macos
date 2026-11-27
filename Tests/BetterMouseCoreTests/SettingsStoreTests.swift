@@ -161,3 +161,19 @@ private func freshSuite() -> UserDefaults {
     #expect(s.devices[rapoo]!.universalBackForward)
     #expect(s.devices[rapoo]!.pointer.speed == 0.5105)
 }
+
+@Suite struct LineModeResetTests {
+    @Test func resetLineModeKeepsOtherScroll() {
+        let d = UserDefaults(suiteName: "lm-reset-\(UUID().uuidString)")!
+        let store = SettingsStore(defaults: d)
+        let k = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L")
+        store.settings.devices[k]!.scroll.lineModeApps = []
+        store.settings.devices[k]!.scroll.lineModePointsPerLine = 30
+        store.settings.devices[k]!.scroll.fluidTailMs = 250
+        store.reset(.lineMode, for: k)
+        let s = store.settings.devices[k]!.scroll
+        #expect(s.lineModeApps == ScrollSettings().lineModeApps)
+        #expect(s.lineModePointsPerLine == 14)
+        #expect(s.fluidTailMs == 250)
+    }
+}

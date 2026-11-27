@@ -34,7 +34,7 @@ final class SettingsWindowController: NSWindowController {
     func snapshot(to dir: String, done: @escaping () -> Void) {
         let pages = SettingsModel.Page.allCases
         func shoot(_ i: Int) {
-            guard i < pages.count else { done(); return }
+            guard i < pages.count else { shootSheet(); return }
             model.page = pages[i]
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 MainActor.assumeIsolated {
@@ -45,6 +45,22 @@ final class SettingsWindowController: NSWindowController {
                             .write(to: URL(fileURLWithPath: "\(dir)/\(i)-\(pages[i].rawValue).png"))
                     }
                     shoot(i + 1)
+                }
+            }
+        }
+        func shootSheet() {
+            model.page = .scroll
+            model.showFineTuning = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                MainActor.assumeIsolated {
+                    if let n = self?.window?.attachedSheet?.windowNumber,
+                       let img = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(n), [.boundsIgnoreFraming]) {
+                        try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?
+                            .write(to: URL(fileURLWithPath: "\(dir)/5-ajuste-fino.png"))
+                    }
+                    // Com a folha aberta o app não termina: fecha antes.
+                    self?.model.showFineTuning = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { done() }
                 }
             }
         }

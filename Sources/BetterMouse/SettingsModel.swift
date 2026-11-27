@@ -57,6 +57,7 @@ final class SettingsModel {
     @ObservationIgnored private unowned let app: AppController
     var page: Page = .scroll
     var selection: DeviceKey?
+    var showFineTuning = false
     private var revision = 0
 
     init(app: AppController) {

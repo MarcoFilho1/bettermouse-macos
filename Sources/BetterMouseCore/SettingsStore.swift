@@ -1,7 +1,8 @@
 import Foundation
 
 /// Uma parte dos ajustes de um aparelho, com o seu botão "Voltar ao padrão".
-public enum SettingsSection: Sendable { case scroll, pointer, buttons }
+/// `.lineMode` = só a lista de apps por linha e a altura da linha (o resto da rolagem fica).
+public enum SettingsSection: Sendable { case scroll, lineMode, pointer, buttons }
 
 /// Guarda os ajustes no UserDefaults (JSON na chave "settings.v1") a cada mudança.
 /// Dado ilegível → `AppSettings.initial`. Campo que falta → valor padrão (decodificação tolerante).
@@ -45,6 +46,9 @@ public final class SettingsStore {
         var device = key.map { settings.settings(for: $0) } ?? settings.newDeviceDefaults
         switch section {
         case .scroll: device.scroll = factory.scroll
+        case .lineMode:
+            device.scroll.lineModeApps = factory.scroll.lineModeApps
+            device.scroll.lineModePointsPerLine = factory.scroll.lineModePointsPerLine
         case .pointer: device.pointer = factory.pointer
         case .buttons: device.universalBackForward = factory.universalBackForward
         }
