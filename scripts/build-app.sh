@@ -31,6 +31,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>BetterMouse</string>
   <key>CFBundleIdentifier</key><string>dev.marcofilho.bettermouse</string>
   <key>CFBundleExecutable</key><string>BetterMouse</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>

@@ -9,11 +9,24 @@ final class StatusItem: NSObject, NSMenuDelegate {
     init(app: AppController) {
         self.app = app
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "computermouse", accessibilityDescription: "BetterMouse")
+        item.button?.image = Self.menuBarImage()
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
         refresh()
+    }
+
+    /// Símbolo do app (setas de rolagem) como imagem modelo: o macOS pinta na cor da barra.
+    private static func menuBarImage() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            // A grade de 24 tem margem: desenha em 22 pt para o símbolo ocupar ~14 pt, como os outros da barra.
+            ScrollGlyph.draw(in: ctx, rect: rect.insetBy(dx: -2, dy: -2), color: NSColor.black.cgColor)
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "BetterMouse"
+        return image
     }
 
     /// Pausado ou sem permissão: o ícone fica apagado.
