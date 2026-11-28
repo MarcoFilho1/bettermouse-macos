@@ -22,6 +22,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var appliedPointer: [DeviceKey: PointerSettings] = [:]
     private var connectedKeys = Set<DeviceKey>()
     private var observers: [NSObjectProtocol] = []
+    private var didShutdown = false
+    static let pointerOriginalsKey = "pointer.originals"
 
     init(defaults: UserDefaults, preview: Bool) {
         self.preview = preview
@@ -29,7 +31,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.store = store
         let writer = preview ? nil : HIDServiceWriter()
         self.writer = writer
-        pointer = writer.map { PointerApplier(writer: $0) }
+        pointer = writer.map {
+            PointerApplier(writer: $0, saved: defaults.data(forKey: Self.pointerOriginalsKey),
+                           persist: { defaults.set($0, forKey: Self.pointerOriginalsKey) })
+        }
         var onDevices: (([ConnectedDevice]) -> Void)?
         let monitor = DeviceMonitor(onChange: { onDevices?($0) })
         self.monitor = monitor
@@ -68,6 +73,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = StatusItem(app: self)
         NSApp.mainMenu = Self.keyMenu()
         if preview { openSettings() }
+        // Sem permissão (primeira vez): abre os ajustes na página que explica e pede a permissão.
+        // Sem isso, um app só de barra de menus não mostra nada e parece não ter aberto.
+        if !preview && !permission.tapRunning { openSettings(page: .general) }
         if preview, let dir = ProcessInfo.processInfo.environment["BETTERMOUSE_SNAPSHOT"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 self?.settingsWindow?.snapshot(to: dir) { NSApp.terminate(nil) }
@@ -76,10 +84,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        permission.stop()
+        shutdown()
+    }
+
+    /// Fecha o gesto, desliga o tap e devolve o cursor original. Pode ser chamado mais de uma vez.
+    func shutdown() {
+        guard !didShutdown else { return }
+        didShutdown = true
+        permission.shutdown()
         engine.stop()
         tap.stop()
         PointerShutdown.run(applier: pointer, stopWriter: { writer?.stop() }, stopMonitor: { monitor.stop() })
+    }
+
+    /// "Sair": restaura primeiro e só depois pede o terminate.
+    func quit() {
+        shutdown()
+        NSApp.terminate(nil)
     }
 
     // MARK: - Ajustes
@@ -132,7 +153,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Sair do BetterMouse", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Sair do BetterMouse", action: #selector(AppController.quitFromMenu(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
         let editItem = NSMenuItem()
@@ -152,12 +173,22 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return main
     }
 
-    func openSettings() {
+    /// Velocidade atual do aparelho (0…1), lida do macOS. Usada ao ligar "Definir a velocidade",
+    /// para o cursor não mudar de repente.
+    func currentSpeed(of key: DeviceKey) -> Double? {
+        guard let raw = writer?.get("HIDPointerResolution", for: key), raw > 0 else { return nil }
+        return PointerSpeed.speed(fromResolution: Double(raw) / 65_536)
+    }
+
+    @objc func quitFromMenu(_ sender: Any?) { quit() }
+
+    func openSettings(page: SettingsModel.Page? = nil) {
         if settingsWindow == nil {
             let w = SettingsWindowController(app: self)
             w.window?.delegate = self
             settingsWindow = w
         }
+        if let page { settingsWindow?.model.page = page }
         NSApp.activate()
         settingsWindow?.showWindow(nil)
         settingsWindow?.window?.makeKeyAndOrderFront(nil)

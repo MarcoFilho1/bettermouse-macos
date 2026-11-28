@@ -24,26 +24,32 @@ public final class SettingsStore {
         }
     }
 
+    /// Cópia do JSON que não deu para ler, guardada antes de qualquer gravação por cima.
+    public static let unreadableBackupKey = "settings.v1.unreadable"
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode(AppSettings.self, from: data) {
+        guard let data = defaults.data(forKey: Self.key) else { settings = .initial; return }
+        if let saved = try? JSONDecoder().decode(AppSettings.self, from: data) {
             settings = saved
         } else {
+            defaults.set(data, forKey: Self.unreadableBackupKey)
             settings = .initial
         }
     }
 
-    /// Padrão de fábrica do aparelho: o dele em `AppSettings.initial` ou o de aparelho novo.
-    public static func factoryDefault(for key: DeviceKey?) -> DeviceSettings {
-        guard let key else { return AppSettings.initial.newDeviceDefaults }
-        return AppSettings.initial.devices[key] ?? AppSettings.initial.newDeviceDefaults
+    /// Padrão de fábrica de uma parte: o de aparelho novo. Um teclado com teclas de rolagem
+    /// (aceleração ao segurar ligada) volta ao padrão de teclado, e não ao de mouse.
+    public static func factoryDefault(for current: DeviceSettings) -> DeviceSettings {
+        var d = AppSettings.initial.newDeviceDefaults
+        if current.scroll.holdMaxGain > 1 { d.scroll = .keyboardDefault }
+        return d
     }
 
     /// Volta uma parte ao padrão de fábrica. `key == nil` = os ajustes de aparelho novo. O nome fica.
     public func reset(_ section: SettingsSection, for key: DeviceKey?) {
-        let factory = Self.factoryDefault(for: key)
         var device = key.map { settings.settings(for: $0) } ?? settings.newDeviceDefaults
+        let factory = Self.factoryDefault(for: device)
         switch section {
         case .scroll: device.scroll = factory.scroll
         case .lineMode:
@@ -58,6 +64,11 @@ public final class SettingsStore {
     public func resetScroll(for key: DeviceKey) { reset(.scroll, for: key) }
     public func resetPointer(for key: DeviceKey) { reset(.pointer, for: key) }
     public func resetButtons(for key: DeviceKey) { reset(.buttons, for: key) }
+
+    /// Esquece um aparelho (só os desconectados aparecem com essa opção). Se ele voltar, entra como novo.
+    public func forget(_ key: DeviceKey) {
+        settings.devices[key] = nil
+    }
 
     /// Aparelho novo entra com `newDeviceDefaults` e o nome dele. Devolve true se entrou agora.
     @discardableResult

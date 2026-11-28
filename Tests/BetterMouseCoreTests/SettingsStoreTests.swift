@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import BetterMouseCore
 
-private let rapoo = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L")
-private let silakka = DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "vial:f64c2b3c")
+private let rapoo = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "TEST-MOUSE-1")
+private let silakka = DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "TEST-KEYB-1")
 
 /// Cada teste usa uma suíte própria do UserDefaults, vazia no começo.
 private func freshSuite() -> UserDefaults {
@@ -13,13 +13,25 @@ private func freshSuite() -> UserDefaults {
     return d
 }
 
+/// Ajustes com um mouse e um teclado conhecidos (o padrão de fábrica não tem nenhum aparelho).
+private let sample = AppSettings(
+    devices: [rapoo: DeviceSettings(name: "Rapoo", pointer: PointerSettings(speed: 0.5105)),
+              silakka: DeviceSettings(name: "silakka54", scroll: .keyboardDefault, pointer: PointerSettings(speed: 0.6323))],
+    newDeviceDefaults: AppSettings.initial.newDeviceDefaults)
+
+private func seeded(_ d: UserDefaults = freshSuite()) -> SettingsStore {
+    let a = SettingsStore(defaults: d)
+    a.settings = sample
+    return a
+}
+
 @Test func firstLaunchUsesInitial() {
     #expect(SettingsStore(defaults: freshSuite()).settings == .initial)
 }
 
 @Test func changesPersist() {
     let d = freshSuite()
-    let a = SettingsStore(defaults: d)
+    let a = seeded(d)
     a.settings.devices[rapoo]!.scroll.linesPerStep = 5
     #expect(SettingsStore(defaults: d).settings.devices[rapoo]!.scroll.linesPerStep == 5)
 }
@@ -33,30 +45,31 @@ private func freshSuite() -> UserDefaults {
 }
 
 @Test func resetScrollKeepsPointer() {
-    let a = SettingsStore(defaults: freshSuite())
+    let a = seeded()
     a.settings.devices[rapoo]!.scroll.linesPerStep = 7
     a.settings.devices[rapoo]!.scroll.fluidTailMs = 300
     a.settings.devices[rapoo]!.pointer.speed = 0.9
     a.resetScroll(for: rapoo)
-    #expect(a.settings.devices[rapoo]!.scroll == AppSettings.initial.devices[rapoo]!.scroll)
+    #expect(a.settings.devices[rapoo]!.scroll == ScrollSettings())
     #expect(a.settings.devices[rapoo]!.pointer.speed == 0.9)
 }
 
 @Test func resetScrollOfKeyboardRestoresKeyboardDefault() {
-    let a = SettingsStore(defaults: freshSuite())
-    a.settings.devices[silakka]!.scroll = ScrollSettings()
+    let a = seeded()
+    a.settings.devices[silakka]!.scroll.linesPerStep = 6
+    a.settings.devices[silakka]!.scroll.fluidTailMs = 300
     a.resetScroll(for: silakka)
     #expect(a.settings.devices[silakka]!.scroll == .keyboardDefault)
 }
 
 @Test func resetPointerAndButtonsKeepScroll() {
-    let a = SettingsStore(defaults: freshSuite())
+    let a = seeded()
     a.settings.devices[rapoo]!.scroll.linesPerStep = 7
     a.settings.devices[rapoo]!.pointer = PointerSettings(speed: nil, accelerationEnabled: true)
     a.settings.devices[rapoo]!.universalBackForward = false
     a.resetPointer(for: rapoo)
     a.resetButtons(for: rapoo)
-    #expect(a.settings.devices[rapoo]!.pointer == PointerSettings(speed: 0.5105))
+    #expect(a.settings.devices[rapoo]!.pointer == PointerSettings())
     #expect(a.settings.devices[rapoo]!.universalBackForward)
     #expect(a.settings.devices[rapoo]!.scroll.linesPerStep == 7)
 }
@@ -98,7 +111,7 @@ private func freshSuite() -> UserDefaults {
 }
 
 @Test func registerKnownDeviceChangesNothing() {
-    let a = SettingsStore(defaults: freshSuite())
+    let a = seeded()
     a.settings.devices[rapoo]!.scroll.linesPerStep = 6
     #expect(!a.registerIfNew(key: rapoo, name: "Outro nome"))
     #expect(a.settings.devices[rapoo]!.name == "Rapoo")
@@ -143,10 +156,9 @@ private func freshSuite() -> UserDefaults {
 }
 
 @Test func oldAppSettingsJSONWithMissingTopLevelFieldsDecodes() throws {
-    // Sem launchAtLogin/paused e com aparelho sem universalBackForward.
-    var json = String(data: try JSONEncoder().encode(AppSettings.initial), encoding: .utf8)!
-    json = json.replacingOccurrences(of: ",\"launchAtLogin\":true", with: "")
-        .replacingOccurrences(of: "\"launchAtLogin\":true,", with: "")
+    // Sem paused, com aparelho sem universalBackForward e com o antigo launchAtLogin (ignorado).
+    var json = String(data: try JSONEncoder().encode(sample), encoding: .utf8)!
+    json = json.replacingOccurrences(of: "{\"devices\"", with: "{\"launchAtLogin\":true,\"devices\"")
         .replacingOccurrences(of: ",\"paused\":false", with: "")
         .replacingOccurrences(of: "\"paused\":false,", with: "")
         .replacingOccurrences(of: ",\"universalBackForward\":true", with: "")
@@ -156,7 +168,6 @@ private func freshSuite() -> UserDefaults {
     let d = UserDefaults(suiteName: "bettermouse.tests.\(UUID().uuidString)")!
     d.set(Data(json.utf8), forKey: "settings.v1")
     let s = SettingsStore(defaults: d).settings
-    #expect(s.launchAtLogin)
     #expect(!s.paused)
     #expect(s.devices[rapoo]!.universalBackForward)
     #expect(s.devices[rapoo]!.pointer.speed == 0.5105)
@@ -165,8 +176,8 @@ private func freshSuite() -> UserDefaults {
 @Suite struct LineModeResetTests {
     @Test func resetLineModeKeepsOtherScroll() {
         let d = UserDefaults(suiteName: "lm-reset-\(UUID().uuidString)")!
-        let store = SettingsStore(defaults: d)
-        let k = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L")
+        let store = seeded(d)
+        let k = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "TEST-MOUSE-1")
         store.settings.devices[k]!.scroll.lineModeApps = []
         store.settings.devices[k]!.scroll.lineModePointsPerLine = 30
         store.settings.devices[k]!.scroll.fluidTailMs = 250
@@ -175,5 +186,44 @@ private func freshSuite() -> UserDefaults {
         #expect(s.lineModeApps == ScrollSettings().lineModeApps)
         #expect(s.lineModePointsPerLine == 14)
         #expect(s.fluidTailMs == 250)
+    }
+}
+
+@Suite struct TolerantDecodingTests {
+    @Test func unknownCurveKeepsEveryDevice() throws {
+        // Uma versão mais nova gravou uma curva que esta não conhece: só esse campo volta ao padrão.
+        let json = String(data: try JSONEncoder().encode(sample), encoding: .utf8)!
+            .replacingOccurrences(of: "\"curve\":\"fluid\"", with: "\"curve\":\"futura\"")
+        #expect(json.contains("futura"))
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        #expect(s.devices.count == 2)
+        #expect(s.devices[rapoo]!.scroll.curve == .fluid)
+        #expect(s.devices[silakka]!.pointer.speed == 0.6323)
+    }
+
+    @Test func outOfRangeValuesAreClamped() throws {
+        let json = #"{"linesPerStep":-5,"durationMs":0,"fluidTailMs":1e9,"holdMaxGain":"x"}"#
+        let s = try JSONDecoder().decode(ScrollSettings.self, from: Data(json.utf8))
+        #expect(s.linesPerStep == 0.5)
+        #expect(s.durationMs == 80)
+        #expect(s.fluidTailMs == 400)
+        #expect(s.holdMaxGain == ScrollSettings().holdMaxGain)
+        let p = try JSONDecoder().decode(PointerSettings.self, from: Data(#"{"speed":7}"#.utf8))
+        #expect(p.speed == 1)
+    }
+
+    @Test func unreadableDataIsKeptBeforeOverwrite() {
+        let d = freshSuite()
+        d.set(Data("lixo".utf8), forKey: SettingsStore.key)
+        let a = SettingsStore(defaults: d)
+        a.settings.paused = true
+        #expect(d.data(forKey: SettingsStore.unreadableBackupKey) == Data("lixo".utf8))
+    }
+
+    @Test func forgetRemovesOnlyThatDevice() {
+        let a = seeded()
+        a.forget(rapoo)
+        #expect(a.settings.devices[rapoo] == nil)
+        #expect(a.settings.devices[silakka] != nil)
     }
 }

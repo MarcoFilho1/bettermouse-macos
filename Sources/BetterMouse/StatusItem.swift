@@ -60,5 +60,6 @@ final class StatusItem: NSObject, NSMenuDelegate {
     @objc private func givePermission() { AccessibilityWatcher.openSettings() }
     @objc private func openSettings() { app.openSettings() }
     @objc private func togglePause() { app.store.settings.paused.toggle() }
-    @objc private func quit() { NSApp.terminate(nil) }
+    /// Restaura o cursor antes: o terminate espera uma folha aberta na janela de ajustes fechar.
+    @objc private func quit() { app.quit() }
 }

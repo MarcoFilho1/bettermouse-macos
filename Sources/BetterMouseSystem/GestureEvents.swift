@@ -1,4 +1,4 @@
-// MIT License — adapted from LinearMouse (c) 2021-2026 LinearMouse
+// Adapted from LinearMouse (MIT, (c) 2021-2024 LinearMouse). Full license: THIRD_PARTY_NOTICES.md
 import CoreGraphics
 import BetterMouseCore
 

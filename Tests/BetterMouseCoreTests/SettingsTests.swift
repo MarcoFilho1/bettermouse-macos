@@ -2,16 +2,17 @@ import Foundation
 import Testing
 @testable import BetterMouseCore
 
-@Test func initialSettingsHaveCurrentDevices() {
-    let rapoo = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L")
-    let silakka = DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "vial:f64c2b3c")
-    #expect(AppSettings.initial.settings(for: rapoo).pointer == PointerSettings(speed: 0.5105, accelerationEnabled: false))
-    #expect(AppSettings.initial.settings(for: silakka).pointer == PointerSettings(speed: 0.6323, accelerationEnabled: false))
-    #expect(AppSettings.initial.settings(for: rapoo).scroll.direction == .windows)
-    #expect(AppSettings.initial.settings(for: rapoo).universalBackForward)
-    #expect(abs(AppSettings.initial.settings(for: silakka).scroll.pixelsPerStep - 80) < 0.001)
-    #expect(AppSettings.initial.settings(for: silakka).scroll.lineModePointsPerLine == 28)
-    #expect(abs(AppSettings.initial.settings(for: rapoo).scroll.pixelsPerStep - 100) < 0.001)
+@Test func firstRunKnowsNoDeviceAndTouchesNoCursor() {
+    #expect(AppSettings.initial.devices.isEmpty)
+    #expect(AppSettings.initial.newDeviceDefaults.pointer.speed == nil)
+    #expect(AppSettings.initial.newDeviceDefaults.scroll.direction == .windows)
+    #expect(AppSettings.initial.newDeviceDefaults.universalBackForward)
+    #expect(abs(AppSettings.initial.newDeviceDefaults.scroll.pixelsPerStep - 100) < 0.001)
+}
+
+@Test func keyboardDefaultValues() {
+    #expect(abs(ScrollSettings.keyboardDefault.pixelsPerStep - 80) < 0.001)
+    #expect(ScrollSettings.keyboardDefault.lineModePointsPerLine == 28)
 }
 
 @Test func unknownDeviceDoesNotTouchPointer() {

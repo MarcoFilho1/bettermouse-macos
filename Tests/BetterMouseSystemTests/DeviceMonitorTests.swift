@@ -17,8 +17,8 @@ import BetterMouseCore
 }
 
 @Test func deviceKeyFromHIDProperties() {
-    #expect(DeviceMonitor.key(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L")
-            == DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L"))
+    #expect(DeviceMonitor.key(vendorID: 0x24ae, productID: 0x1416, serial: "TEST-MOUSE-1")
+            == DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "TEST-MOUSE-1"))
     #expect(DeviceMonitor.key(vendorID: nil, productID: nil, serial: "")
             == DeviceKey(vendorID: 0, productID: 0, serial: nil))
 }

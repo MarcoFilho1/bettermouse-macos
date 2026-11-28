@@ -9,12 +9,13 @@ let defaults = preview ? UserDefaults(suiteName: "dev.marcofilho.bettermouse.pre
 let controller = AppController(defaults: defaults, preview: preview)
 app.delegate = controller
 
-// SIGTERM/SIGINT (kill, Ctrl-C) passam pelo mesmo applicationWillTerminate: fecham o gesto e restauram o cursor.
-signal(SIGTERM, SIG_IGN)
-signal(SIGINT, SIG_IGN)
-let signalSources = [SIGTERM, SIGINT].map { sig in
+// SIGTERM/SIGINT/SIGHUP/SIGQUIT (kill, Ctrl-C, fim da sessão): fecham o gesto e restauram o cursor na hora,
+// sem passar pelo terminate (que espera uma folha aberta fechar), e saem.
+let quitSignals = [SIGTERM, SIGINT, SIGHUP, SIGQUIT]
+for sig in quitSignals { signal(sig, SIG_IGN) }
+let signalSources = quitSignals.map { sig in
     let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-    s.setEventHandler { MainActor.assumeIsolated { app.terminate(nil) } }
+    s.setEventHandler { MainActor.assumeIsolated { controller.shutdown(); exit(0) } }
     s.resume()
     return s
 }

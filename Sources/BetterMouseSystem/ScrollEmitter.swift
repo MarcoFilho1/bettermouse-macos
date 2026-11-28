@@ -1,4 +1,4 @@
-// MIT License — adapted from LinearMouse (c) 2021-2026 LinearMouse
+// Adapted from LinearMouse (MIT, (c) 2021-2024 LinearMouse). Full license: THIRD_PARTY_NOTICES.md
 import CoreGraphics
 import BetterMouseCore
 
@@ -45,8 +45,8 @@ public struct ScrollEmitter {
         let isEnd = d.phase == .ended
         let px: Double, py: Double, fx: Double, fy: Double
         if let lp = linePoints, lp > 0 {
-            // Só o eixo vertical rola por linha (terminal). O lateral segue em pixels: no Maestri ele
-            // move o canvas, e em linhas inteiras dava trancos de 28 pt ao segurar a tecla (gravação 26/11).
+            // Só o eixo vertical rola por linha (terminal). O lateral segue em pixels: em apps com terminal
+            // dentro de um canvas, ele move o canvas, e em linhas inteiras dava trancos de 28 pt ao segurar a tecla.
             px = isEnd ? 0 : whole(d.dx, remainder: &state.remX)
             py = isEnd ? 0 : d.dy
             fx = px / Self.pointsPerFixedUnit

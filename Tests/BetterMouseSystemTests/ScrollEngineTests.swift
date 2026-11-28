@@ -274,6 +274,15 @@ final class Rig {
         tap.handleSystemEvent(.scrollWheel)
         #expect(calls == [true, true])
     }
+
+    @Test func disabledTapTellsOwnerToCheckPermission() {
+        var checks = 0
+        let tap = EventTap(handler: { $0 }, tapEnable: { _ in })
+        tap.onDisabled = { checks += 1 }
+        tap.handleSystemEvent(.tapDisabledByUserInput)
+        tap.handleSystemEvent(.scrollWheel)
+        #expect(checks == 1)
+    }
 }
 
 @Suite(.serialized) @MainActor struct ScrollEngineHorizontalTests {

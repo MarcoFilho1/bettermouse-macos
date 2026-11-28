@@ -8,14 +8,9 @@ let package = Package(
         .executable(name: "BetterMouse", targets: ["BetterMouse"]),
     ],
     targets: [
-        .executableTarget(
-            name: "spike-phases",
-            path: "Sources/spike-phases",
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
         // Núcleo puro (Foundation apenas): Swift 6 com concorrência estrita.
         .target(name: "BetterMouseCore", path: "Sources/BetterMouseCore"),
-        // Cabeçalho SPI do IOKit (usado pela Tarefa 7).
+        // Cabeçalho SPI do IOKit (propriedades HID do cursor).
         .target(name: "BetterMouseSPI", path: "Sources/BetterMouseSystem/SPI", publicHeadersPath: "."),
         .target(
             name: "BetterMouseSystem",

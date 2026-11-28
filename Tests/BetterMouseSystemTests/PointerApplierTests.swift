@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import BetterMouseCore
 @testable import BetterMouseSystem
@@ -28,8 +29,8 @@ final class FakeWriter: HIDPropertyWriter {
     func reset() { sets.removeAll() }
 }
 
-private let rapoo = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L")
-private let silakka = DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "vial:f64c2b3c")
+private let rapoo = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "TEST-MOUSE-1")
+private let silakka = DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "TEST-KEYB-1")
 
 /// Estado do macOS antes de qualquer programa mexer (valores lidos no Mac do Marco).
 private func macDefaults(_ w: FakeWriter, _ device: DeviceKey) {
@@ -263,4 +264,35 @@ private let silakkaSettings = PointerSettings(speed: 0.6323, accelerationEnabled
     #expect(tried == [1, 2, 3])     // grava em todos, sem parar no primeiro
     #expect(!HIDServiceWriter.writeAll([1, 2]) { _ in false })
     #expect(!HIDServiceWriter.writeAll([Int]()) { _ in true })
+}
+
+// MARK: - Originais em disco (o app morreu sem restaurar)
+
+@Test func crashedRunRestoresTrueOriginalOnNextLaunch() {
+    let w = FakeWriter(); macDefaults(w, rapoo)
+    var disk: Data?
+    let first = PointerApplier(writer: w, persist: { disk = $0 })
+    first.apply(rapooSettings, to: rapoo)
+    #expect(w.values[rapoo]?["HIDPointerResolution"] == 4_976_000)
+    // Crash: sem restoreAll. A próxima execução lê o disco e aplica de novo.
+    let second = PointerApplier(writer: w, saved: disk, persist: { disk = $0 })
+    second.apply(rapooSettings, to: rapoo)
+    second.restoreAll()
+    #expect(w.values[rapoo]?["HIDPointerResolution"] == 26_214_400)
+    #expect(w.values[rapoo]?["HIDMouseAcceleration"] == 196_608)
+    #expect(second.changedDevices.isEmpty)
+}
+
+@Test func restoreOfAbsentDeviceKeepsOriginalsForLater() {
+    let w = FakeWriter(); macDefaults(w, rapoo)
+    var disk: Data?
+    let a = PointerApplier(writer: w, persist: { disk = $0 })
+    a.apply(rapooSettings, to: rapoo)
+    w.offline = true
+    a.restoreAll()
+    #expect(a.changedDevices == [rapoo])
+    w.offline = false
+    let next = PointerApplier(writer: w, saved: disk)
+    next.restoreAll()
+    #expect(w.values[rapoo]?["HIDPointerResolution"] == 26_214_400)
 }
