@@ -16,7 +16,8 @@ private func freshSuite() -> UserDefaults {
 /// Ajustes com um mouse e um teclado conhecidos (o padrão de fábrica não tem nenhum aparelho).
 private let sample = AppSettings(
     devices: [rapoo: DeviceSettings(name: "Rapoo", pointer: PointerSettings(speed: 0.5105)),
-              silakka: DeviceSettings(name: "silakka54", scroll: .keyboardDefault, pointer: PointerSettings(speed: 0.6323))],
+              silakka: DeviceSettings(name: "silakka54", scroll: .keyboardDefault, pointer: PointerSettings(speed: 0.6323),
+                                      isKeyboard: true)],
     newDeviceDefaults: AppSettings.initial.newDeviceDefaults)
 
 private func seeded(_ d: UserDefaults = freshSuite()) -> SettingsStore {
@@ -225,5 +226,42 @@ private func seeded(_ d: UserDefaults = freshSuite()) -> SettingsStore {
         a.forget(rapoo)
         #expect(a.settings.devices[rapoo] == nil)
         #expect(a.settings.devices[silakka] != nil)
+    }
+}
+
+@Suite struct DeviceKindTests {
+    @Test func mouseWithHoldAccelerationResetsToMouseDefaults() {
+        let a = seeded()
+        a.settings.devices[rapoo]!.scroll.holdMaxGain = 2
+        a.resetScroll(for: rapoo)
+        #expect(a.settings.devices[rapoo]!.scroll == ScrollSettings())
+        #expect(!a.settings.devices[rapoo]!.isKeyboard)
+    }
+
+    @Test func keyboardWithoutHoldAccelerationStillResetsToKeyboard() {
+        let a = seeded()
+        a.settings.devices[silakka]!.scroll.holdMaxGain = 1
+        a.resetScroll(for: silakka)
+        #expect(a.settings.devices[silakka]!.scroll == .keyboardDefault)
+    }
+
+    @Test func oldJSONInfersKeyboardFromHoldAcceleration() throws {
+        let json = String(data: try JSONEncoder().encode(sample), encoding: .utf8)!
+            .replacingOccurrences(of: ",\"isKeyboard\":true", with: "")
+            .replacingOccurrences(of: "\"isKeyboard\":true,", with: "")
+            .replacingOccurrences(of: ",\"isKeyboard\":false", with: "")
+            .replacingOccurrences(of: "\"isKeyboard\":false,", with: "")
+        #expect(!json.contains("isKeyboard"))
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        #expect(s.devices[silakka]!.isKeyboard)
+        #expect(!s.devices[rapoo]!.isKeyboard)
+    }
+
+    @Test func newKeyboardByNameGetsKeyboardDefaults() {
+        let a = SettingsStore(defaults: freshSuite())
+        let k = DeviceKey(vendorID: 9, productID: 9, serial: nil)
+        a.registerIfNew(key: k, name: "Acme Mechanical Keyboard")
+        #expect(a.settings.devices[k]!.isKeyboard)
+        #expect(a.settings.devices[k]!.scroll == .keyboardDefault)
     }
 }

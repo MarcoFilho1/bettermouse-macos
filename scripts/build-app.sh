@@ -16,10 +16,13 @@ cd "${0:a:h}/.."
 
 CONFIG=release
 UNIVERSAL=0
-case "${1:-}" in
-  --debug) CONFIG=debug ;;
-  --universal) UNIVERSAL=1 ;;
-esac
+for ARG in "$@"; do
+  case "$ARG" in
+    --debug) CONFIG=debug ;;
+    --universal) UNIVERSAL=1 ;;
+    *) echo "opção desconhecida: $ARG" >&2; exit 2 ;;
+  esac
+done
 BUNDLE_ID="${BUNDLE_ID:-dev.marcofilho.bettermouse}"
 APP_VERSION="${APP_VERSION:-0.1.0}"
 

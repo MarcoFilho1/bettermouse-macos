@@ -38,11 +38,10 @@ public final class SettingsStore {
         }
     }
 
-    /// Padrão de fábrica de uma parte: o de aparelho novo. Um teclado com teclas de rolagem
-    /// (aceleração ao segurar ligada) volta ao padrão de teclado, e não ao de mouse.
+    /// Padrão de fábrica de uma parte: o de aparelho novo, ou o de teclado para um teclado.
     public static func factoryDefault(for current: DeviceSettings) -> DeviceSettings {
         var d = AppSettings.initial.newDeviceDefaults
-        if current.scroll.holdMaxGain > 1 { d.scroll = .keyboardDefault }
+        if current.isKeyboard { d.scroll = .keyboardDefault; d.isKeyboard = true }
         return d
     }
 
@@ -76,6 +75,10 @@ public final class SettingsStore {
         guard settings.devices[key] == nil else { return false }
         var device = settings.newDeviceDefaults
         device.name = name
+        if DeviceSettings.looksLikeKeyboard(name) {
+            device.isKeyboard = true
+            device.scroll = .keyboardDefault
+        }
         settings.devices[key] = device
         return true
     }

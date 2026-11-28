@@ -48,7 +48,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Eventos emitidos dentro do callback (regra do clique) saem por CGEventTapPostEvent, antes do clique.
         tap = EventTap(handler: { event, postAhead in engine.handle(event, postAhead: postAhead) })
         super.init()
-        permission = AccessibilityWatcher(tap: tap) { [weak self] in self?.permissionChanged() }
+        permission = AccessibilityWatcher(tap: tap, beforeStop: { engine.stop() }) { [weak self] in
+            self?.permissionChanged()
+        }
         onDevices = { [weak self] devices in
             MainActor.assumeIsolated { self?.devicesChanged(devices) }
         }

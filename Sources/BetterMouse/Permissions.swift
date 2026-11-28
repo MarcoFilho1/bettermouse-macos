@@ -12,13 +12,16 @@ final class AccessibilityWatcher {
 
     private let tap: EventTap
     private let onChange: () -> Void
+    /// Chamado antes de desligar o tap por falta de permissão (fecha um gesto aberto enquanto ainda dá).
+    private let beforeStop: () -> Void
     private var timer: Timer?
     private var activeObserver: NSObjectProtocol?
     private var revokeObserver: NSObjectProtocol?
     private(set) var tapRunning = false
 
-    init(tap: EventTap, onChange: @escaping () -> Void) {
+    init(tap: EventTap, beforeStop: @escaping () -> Void = {}, onChange: @escaping () -> Void) {
         self.tap = tap
+        self.beforeStop = beforeStop
         self.onChange = onChange
         tap.onDisabled = { [weak self] in MainActor.assumeIsolated { self?.checkStillTrusted() } }
     }
@@ -71,8 +74,11 @@ final class AccessibilityWatcher {
         revokeObserver = DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main
         ) { [weak self] _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                MainActor.assumeIsolated { self?.checkStillTrusted() }
+            // O valor demora a mudar e não há aviso de quando: confere algumas vezes.
+            for delay in [0.5, 1.5, 3.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    MainActor.assumeIsolated { self?.checkStillTrusted() }
+                }
             }
         }
     }
@@ -80,6 +86,7 @@ final class AccessibilityWatcher {
     private func checkStillTrusted() {
         guard tapRunning, !Self.isTrusted else { return }
         NSLog("BetterMouse: a permissão de Acessibilidade saiu; tap desligado até ela voltar.")
+        beforeStop()
         tap.stop()
         tapRunning = false
         onChange()

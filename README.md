@@ -57,7 +57,7 @@ O BetterMouse resolve isso, e só isso, sem gastar bateria.
 
 > **Na primeira vez, o macOS bloqueia o app.** O BetterMouse não tem a assinatura paga da Apple (notarização). Por isso, o macOS mostra "não foi possível verificar". Para liberar:
 >
-> 1. Clique em **OK** no aviso.
+> 1. Feche o aviso.
 > 2. Abra **Ajustes do Sistema › Privacidade e Segurança**.
 > 3. Role até a mensagem sobre o BetterMouse e clique em **Abrir Mesmo Assim**.
 > 4. Confirme com a sua senha.
@@ -82,7 +82,7 @@ Clique no ícone de setas na barra de menus:
   - **Terminais**: apps que rolam por linha inteira, como o Terminal. A distância fica igual à dos outros apps.
   - **Cursor**: velocidade fixa e aceleração.
   - **Botões**: voltar e avançar nos apps da Apple.
-  - **Geral**: permissão, pausa e abrir com o Mac.
+  - **Geral**: permissão, pausa e abrir ao ligar o Mac.
 - **Pausar**: devolve tudo ao padrão do macOS até você retomar.
 
 ## Privacidade e desempenho
@@ -90,14 +90,15 @@ Clique no ícone de setas na barra de menus:
 - **Sem rede**: o app não faz nenhuma conexão. Ele não coleta nenhum dado.
 - **Só mouse**: o app recebe só os eventos da roda e dos botões do mouse. Ele não recebe as teclas que você digita.
 - **Leve**: cerca de 15 MB de memória e 0% de CPU em repouso. A animação só roda enquanto a página rola.
-- **Reversível**: ao sair, pausar ou fechar com `kill`, o app devolve a velocidade original do cursor. Se o app parar de repente, ele devolve a velocidade original na próxima vez que abrir.
+- **Reversível**: ao sair, pausar ou fechar com `kill`, o app devolve a velocidade original do cursor. Se o app parar de repente, ele guarda a velocidade original e a devolve na próxima vez que você sair ou pausar. Desconectar o mouse ou reiniciar o Mac também devolve o padrão do macOS.
 
 ## Desinstalar
 
-1. Clique no ícone de setas e escolha **Sair**. O cursor volta à velocidade original.
-2. Apague o **BetterMouse** da pasta Aplicativos.
-3. Em **Ajustes do Sistema › Privacidade e Segurança › Acessibilidade**, selecione o BetterMouse e clique em **–**.
-4. Opcional: para apagar os ajustes, execute no Terminal:
+1. Se você ligou **Abrir ao ligar o Mac**, desligue essa opção em **Abrir ajustes… › Geral**.
+2. Clique no ícone de setas e escolha **Sair**. O cursor volta à velocidade original.
+3. Apague o **BetterMouse** da pasta Aplicativos.
+4. Em **Ajustes do Sistema › Privacidade e Segurança › Acessibilidade**, selecione o BetterMouse e clique em **–**.
+5. Opcional: para apagar os ajustes, execute no Terminal:
 
    ```sh
    defaults delete dev.marcofilho.bettermouse

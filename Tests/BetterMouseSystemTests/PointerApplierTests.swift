@@ -32,7 +32,7 @@ final class FakeWriter: HIDPropertyWriter {
 private let rapoo = DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "TEST-MOUSE-1")
 private let silakka = DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "TEST-KEYB-1")
 
-/// Estado do macOS antes de qualquer programa mexer (valores lidos no Mac do Marco).
+/// Estado do macOS antes de qualquer programa mexer (valores típicos de um mouse de 400 DPI).
 private func macDefaults(_ w: FakeWriter, _ device: DeviceKey) {
     w.values[device] = [
         "HIDPointerResolution": 26_214_400,      // 400 DPI

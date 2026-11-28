@@ -58,6 +58,7 @@ final class SettingsModel {
     var page: Page = .scroll
     var selection: DeviceKey?
     var showFineTuning = false
+    var confirmForget = false
     private var revision = 0
 
     init(app: AppController) {
@@ -123,7 +124,7 @@ final class SettingsModel {
     private static func symbol(for key: DeviceKey, _ d: DeviceSettings) -> String {
         let name = d.name.lowercased()
         if name.contains("trackpad") || name.contains("internal") { return "laptopcomputer" }
-        if name.contains("keyboard") || name.contains("teclado") || d.scroll.holdMaxGain > 1 { return "keyboard" }
+        if d.isKeyboard { return "keyboard" }
         return "computermouse"
     }
 
@@ -161,10 +162,16 @@ final class SettingsModel {
                 set: { v in self.edit { $0.universalBackForward = v } })
     }
 
-    /// Liga a velocidade fixa começando da velocidade que o aparelho já tem (sem salto do cursor).
+    /// Liga a velocidade fixa sem mudar nada no cursor: começa da velocidade que o aparelho já tem
+    /// e mantém a aceleração do macOS ligada. Só o controle deslizante (ou a aceleração) muda o cursor depois.
     func setFixedSpeed(_ on: Bool) {
-        let start = device.pointer.speed ?? selection.flatMap { app.currentSpeed(of: $0) } ?? 0.5
-        edit { $0.pointer.speed = on ? start : nil }
+        guard on else { edit { $0.pointer.speed = nil }; return }
+        if let saved = device.pointer.speed { edit { $0.pointer.speed = saved }; return }
+        let start = selection.flatMap { app.currentSpeed(of: $0) } ?? 0.5
+        edit {
+            $0.pointer.speed = start
+            $0.pointer.accelerationEnabled = true
+        }
     }
 
     /// Aparelho escolhido está conectado (só os desconectados podem ser esquecidos).

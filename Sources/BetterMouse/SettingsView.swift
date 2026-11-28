@@ -92,7 +92,7 @@ private struct DevicePicker: View {
             if let new = list.last { item(new) }
             if current.key != nil && !current.connected {
                 Divider()
-                Button("Esquecer \(current.name)") { model.forgetSelected() }
+                Button("Esquecer \(current.name)…") { model.confirmForget = true }
             }
         } label: {
             HStack(spacing: 10) {
@@ -124,6 +124,11 @@ private struct DevicePicker: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .help("Escolha o aparelho que você quer ajustar")
+        .confirmationDialog("Esquecer \(current.name)?", isPresented: $model.confirmForget) {
+            Button("Esquecer", role: .destructive) { model.forgetSelected() }
+        } message: {
+            Text("Os ajustes deste aparelho serão apagados. Se ele conectar de novo, entra com os padrões.")
+        }
         .accessibilityLabel("Aparelho: \(current.name)")
     }
 

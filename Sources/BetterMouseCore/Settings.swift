@@ -133,16 +133,27 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var scroll: ScrollSettings
     public var pointer: PointerSettings
     public var universalBackForward: Bool = true
+    /// Teclado com teclas de rolagem (padrões de teclado ao restaurar). Decidido quando o aparelho entra,
+    /// e não pelos valores atuais, para "restaurar" nunca trocar mouse por teclado.
+    public var isKeyboard: Bool = false
 
     public init(name: String, scroll: ScrollSettings = ScrollSettings(),
-                pointer: PointerSettings = PointerSettings(), universalBackForward: Bool = true) {
+                pointer: PointerSettings = PointerSettings(), universalBackForward: Bool = true,
+                isKeyboard: Bool = false) {
         self.name = name
         self.scroll = scroll
         self.pointer = pointer
         self.universalBackForward = universalBackForward
+        self.isKeyboard = isKeyboard
     }
 
-    private enum CodingKeys: String, CodingKey { case name, scroll, pointer, universalBackForward }
+    /// Nome que indica um teclado (as teclas de rolagem chegam pela interface de mouse dele).
+    public static func looksLikeKeyboard(_ name: String) -> Bool {
+        let n = name.lowercased()
+        return ["keyboard", "teclado", "kbd"].contains { n.contains($0) }
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, scroll, pointer, universalBackForward, isKeyboard }
 
     /// Campo que falta no JSON fica com o valor padrão.
     public init(from decoder: Decoder) throws {
@@ -151,6 +162,8 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         scroll = c.value(.scroll, or: ScrollSettings())
         pointer = c.value(.pointer, or: PointerSettings())
         universalBackForward = c.value(.universalBackForward, or: true)
+        // Ajustes de antes deste campo: o padrão de teclado era o único com aceleração ao segurar.
+        isKeyboard = c.value(.isKeyboard, or: scroll.holdMaxGain > 1 || Self.looksLikeKeyboard(name))
     }
 }
 
