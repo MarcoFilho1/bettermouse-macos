@@ -58,6 +58,7 @@ final class SettingsModel {
     var page: Page = .scroll
     var selection: DeviceKey?
     var showFineTuning = false
+    var confirmForget = false
     private var revision = 0
 
     init(app: AppController) {
@@ -117,14 +118,13 @@ final class SettingsModel {
     /// Nomes do macOS que não dizem nada para quem lê.
     static func displayName(_ raw: String) -> String {
         if raw.localizedCaseInsensitiveContains("Apple Internal") { return "Trackpad do Mac" }
-        if raw.hasPrefix("Rapoo") { return "Rapoo" }
         return raw
     }
 
     private static func symbol(for key: DeviceKey, _ d: DeviceSettings) -> String {
         let name = d.name.lowercased()
         if name.contains("trackpad") || name.contains("internal") { return "laptopcomputer" }
-        if name.contains("keyboard") || name.contains("teclado") || d.scroll.holdMaxGain > 1 { return "keyboard" }
+        if d.isKeyboard { return "keyboard" }
         return "computermouse"
     }
 
@@ -162,6 +162,36 @@ final class SettingsModel {
                 set: { v in self.edit { $0.universalBackForward = v } })
     }
 
+    /// Liga a velocidade fixa sem mudar nada no cursor: começa da velocidade que o aparelho já tem
+    /// e mantém a aceleração do macOS ligada. Só o controle deslizante (ou a aceleração) muda o cursor depois.
+    func setFixedSpeed(_ on: Bool) {
+        guard on else { edit { $0.pointer.speed = nil }; return }
+        if let saved = device.pointer.speed { edit { $0.pointer.speed = saved }; return }
+        let start = selection.flatMap { app.currentSpeed(of: $0) } ?? 0.5
+        edit {
+            $0.pointer.speed = start
+            $0.pointer.accelerationEnabled = true
+        }
+    }
+
+    /// Aparelho escolhido está conectado (só os desconectados podem ser esquecidos).
+    var selectionConnected: Bool { selectedEntry.connected }
+
+    /// Esquece o aparelho escolhido e volta para o primeiro da lista.
+    func forgetSelected() {
+        guard let key = selection, !selectionConnected else { return }
+        app.store.forget(key)
+        selection = Self.initialSelection(app)
+    }
+
+    /// Trackpad e Magic Mouse rolam com fases próprias: o BetterMouse deixa a rolagem deles como está.
+    var selectionIsContinuous: Bool {
+        guard let key = selection else { return false }
+        let name = device.name.lowercased()
+        return name.contains("trackpad") || name.contains("internal") || name.contains("magic mouse")
+            || key.vendorID == 0x05ac && name.contains("mouse")
+    }
+
     func apply(_ style: ScrollStyle) { edit { style.apply(to: &$0.scroll) } }
 
     func reset(_ section: SettingsSection) { app.store.reset(section, for: selection) }
@@ -170,7 +200,6 @@ final class SettingsModel {
 
     func setLaunchAtLogin(_ on: Bool) {
         LaunchAtLogin.set(on)
-        app.store.settings.launchAtLogin = LaunchAtLogin.isAvailable ? LaunchAtLogin.isEnabled : on
         refresh()
     }
 

@@ -1,4 +1,4 @@
-// MIT License — adapted from LinearMouse (c) 2021-2026 LinearMouse
+// Adapted from LinearMouse (MIT, (c) 2021-2024 LinearMouse). Full license: THIRD_PARTY_NOTICES.md
 import Foundation
 import BetterMouseCore
 
@@ -35,10 +35,25 @@ public final class PointerApplier {
 
     private let writer: HIDPropertyWriter
     /// Valor de cada chave antes da primeira gravação (nil = a propriedade não existia).
-    private var originals: [DeviceKey: [String: Int32?]] = [:]
+    /// Fica gravado em disco a cada mudança: se o app morrer sem restaurar (crash, SIGKILL),
+    /// a próxima execução ainda sabe o valor de verdade e não salva o valor deste app como "original".
+    private var originals: [DeviceKey: [String: Int32?]] = [:] {
+        didSet { if originals != oldValue { persist?(Self.encode(originals)) } }
+    }
+    private let persist: ((Data) -> Void)?
 
-    public init(writer: HIDPropertyWriter) {
+    /// `saved` = originais deixados por uma execução anterior que não restaurou; `persist` grava os atuais.
+    public init(writer: HIDPropertyWriter, saved: Data? = nil, persist: ((Data) -> Void)? = nil) {
         self.writer = writer
+        self.persist = persist
+        // (didSet não roda dentro do init: carregar aqui não grava de novo.)
+        if let saved, let decoded = try? JSONDecoder().decode([DeviceKey: [String: Int32?]].self, from: saved) {
+            originals = decoded
+        }
+    }
+
+    static func encode(_ o: [DeviceKey: [String: Int32?]]) -> Data {
+        (try? JSONEncoder().encode(o)) ?? Data()
     }
 
     /// Aparelhos com valores gravados por este programa (ainda não restaurados).
@@ -76,7 +91,8 @@ public final class PointerApplier {
         guard let saved = originals[device] else { return }
         let accelerationKey = accelerationKey(for: device)
         if let resolution = saved[Self.resolutionKey] {
-            _ = writer.set(resolution, key: Self.resolutionKey, for: device)
+            // Aparelho ausente (desconectado): a gravação falha; guarda os originais para a próxima vez.
+            if let resolution, !writer.set(resolution, key: Self.resolutionKey, for: device) { return }
             reapplyCurrentAcceleration(accelerationKey, device, saving: false)
         }
         if let value = saved[accelerationKey] {

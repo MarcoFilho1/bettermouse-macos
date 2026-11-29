@@ -1,7 +1,7 @@
 import Foundation
 
 /// Anima o destino acumulado da rolagem. Sem relógio próprio: o chamador passa o tempo.
-/// Port de `ScrollOffsetAnimationCurve::UpdateTarget` do Chromium (ver docs/curva-chromium.md).
+/// Port de `ScrollOffsetAnimationCurve::UpdateTarget` do Chromium (BSD-3; ver docs/curva-chromium.md e THIRD_PARTY_NOTICES.md).
 public struct ScrollAnimator {
     private let baseCurve: any ScrollCurve
     private var curve: any ScrollCurve

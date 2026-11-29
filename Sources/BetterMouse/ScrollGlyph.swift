@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// Símbolo do BetterMouse (opção D, escolhida pelo Marco em 27/11): setas para cima e para baixo,
+/// Símbolo do BetterMouse: setas para cima e para baixo,
 /// haste no meio e marcas leves dos lados. Desenhado numa grade de 24×24 com o eixo y para baixo.
 /// Usado pelo ícone da barra de menus e pelo script do ícone do app (scripts/make-icon.swift).
 enum ScrollGlyph {

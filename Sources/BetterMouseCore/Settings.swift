@@ -1,5 +1,19 @@
 import Foundation
 
+extension KeyedDecodingContainer {
+    /// Lê um campo sem nunca falhar: campo que falta, de tipo errado ou com valor desconhecido
+    /// (por exemplo, uma curva nova de uma versão mais recente) fica com o padrão.
+    func value<T: Decodable>(_ key: Key, or fallback: T) -> T {
+        ((try? decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+    }
+
+    /// Número finito dentro dos limites da janela de ajustes; fora disso, o padrão.
+    func number(_ key: Key, in range: ClosedRange<Double>, or fallback: Double) -> Double {
+        let v = value(key, or: fallback)
+        return v.isFinite ? min(max(v, range.lowerBound), range.upperBound) : fallback
+    }
+}
+
 public enum ScrollDirection: String, Codable, Sendable { case windows, natural }
 public enum CurveKind: String, Codable, Sendable { case chromiumWindows, linear, fluid }
 
@@ -22,7 +36,7 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     public var animated: Bool = true
     public var durationMs: Double = 200            // Chromium: 12 frames a 60 Hz (distância curta)
     /// Fluido (padrão desde 26/11): subida rápida e cauda longa, como a inércia do LinearMouse.
-    /// O Windows (Chromium) para seco em ~200 ms e o Marco achou "robótico".
+    /// O Windows (Chromium) para seco em ~200 ms, o que parece "robótico" com um mouse comum.
     public var curve: CurveKind = .fluid
     /// Modo fluido: tempo (ms) da subida e da cauda. Cauda maior = rolagem mais "solta".
     public var fluidAttackMs: Double = 30
@@ -35,7 +49,7 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
     /// Apps (bundle id) que rolam por linha inteira e ignoram o delta em pontos (o Terminal rola
     /// max(1, |ponto fixo|) linhas por evento). Nesses apps o motor anima igual, mas só envia eventos
     /// de linhas inteiras.
-    public var lineModeApps: [String] = ["com.apple.Terminal", "com.evercraftlabs.Maestro"]
+    public var lineModeApps: [String] = ["com.apple.Terminal"]
     /// Pontos por linha no modo de linha: 100 pt por passo ≈ 7 linhas ≈ a mesma distância dos outros apps.
     public var lineModePointsPerLine: Double = 14
 
@@ -72,25 +86,25 @@ public struct ScrollSettings: Codable, Equatable, Sendable {
              holdMaxGain, holdRampMs, fluidAttackMs, fluidTailMs
     }
 
-    /// Campo que falta no JSON (ajustes gravados por uma versão mais antiga) fica com o valor padrão.
+    /// Campo que falta, ilegível ou fora dos limites (ajustes de outra versão ou editados à mão) fica com o padrão.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = ScrollSettings()
-        direction = try c.decodeIfPresent(ScrollDirection.self, forKey: .direction) ?? d.direction
-        linesPerStep = try c.decodeIfPresent(Double.self, forKey: .linesPerStep) ?? d.linesPerStep
-        pixelsPerLine = try c.decodeIfPresent(Double.self, forKey: .pixelsPerLine) ?? d.pixelsPerLine
-        animated = try c.decodeIfPresent(Bool.self, forKey: .animated) ?? d.animated
-        durationMs = try c.decodeIfPresent(Double.self, forKey: .durationMs) ?? d.durationMs
-        curve = try c.decodeIfPresent(CurveKind.self, forKey: .curve) ?? d.curve
-        shiftMakesHorizontal = try c.decodeIfPresent(Bool.self, forKey: .shiftMakesHorizontal) ?? d.shiftMakesHorizontal
-        modifiersSkipAnimation = try c.decodeIfPresent(Bool.self, forKey: .modifiersSkipAnimation) ?? d.modifiersSkipAnimation
-        gestureHoldMs = try c.decodeIfPresent(Double.self, forKey: .gestureHoldMs) ?? d.gestureHoldMs
-        lineModeApps = try c.decodeIfPresent([String].self, forKey: .lineModeApps) ?? d.lineModeApps
-        lineModePointsPerLine = try c.decodeIfPresent(Double.self, forKey: .lineModePointsPerLine) ?? d.lineModePointsPerLine
-        holdMaxGain = try c.decodeIfPresent(Double.self, forKey: .holdMaxGain) ?? d.holdMaxGain
-        holdRampMs = try c.decodeIfPresent(Double.self, forKey: .holdRampMs) ?? d.holdRampMs
-        fluidAttackMs = try c.decodeIfPresent(Double.self, forKey: .fluidAttackMs) ?? d.fluidAttackMs
-        fluidTailMs = try c.decodeIfPresent(Double.self, forKey: .fluidTailMs) ?? d.fluidTailMs
+        direction = c.value(.direction, or: d.direction)
+        linesPerStep = c.number(.linesPerStep, in: 0.5...8, or: d.linesPerStep)
+        pixelsPerLine = c.number(.pixelsPerLine, in: 1...200, or: d.pixelsPerLine)
+        animated = c.value(.animated, or: d.animated)
+        durationMs = c.number(.durationMs, in: 80...500, or: d.durationMs)
+        curve = c.value(.curve, or: d.curve)
+        shiftMakesHorizontal = c.value(.shiftMakesHorizontal, or: d.shiftMakesHorizontal)
+        modifiersSkipAnimation = c.value(.modifiersSkipAnimation, or: d.modifiersSkipAnimation)
+        gestureHoldMs = c.number(.gestureHoldMs, in: 0...600, or: d.gestureHoldMs)
+        lineModeApps = c.value(.lineModeApps, or: d.lineModeApps)
+        lineModePointsPerLine = c.number(.lineModePointsPerLine, in: 6...40, or: d.lineModePointsPerLine)
+        holdMaxGain = c.number(.holdMaxGain, in: 1...4, or: d.holdMaxGain)
+        holdRampMs = c.number(.holdRampMs, in: 300...4000, or: d.holdRampMs)
+        fluidAttackMs = c.number(.fluidAttackMs, in: 10...120, or: d.fluidAttackMs)
+        fluidTailMs = c.number(.fluidTailMs, in: 40...400, or: d.fluidTailMs)
     }
 }
 
@@ -108,8 +122,9 @@ public struct PointerSettings: Codable, Equatable, Sendable {
     /// Campo que falta no JSON fica com o valor padrão.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        speed = try c.decodeIfPresent(Double.self, forKey: .speed)
-        accelerationEnabled = try c.decodeIfPresent(Bool.self, forKey: .accelerationEnabled) ?? false
+        let raw: Double? = c.value(.speed, or: nil)
+        speed = raw.flatMap { $0.isFinite ? min(max($0, 0), 1) : nil }
+        accelerationEnabled = c.value(.accelerationEnabled, or: false)
     }
 }
 
@@ -118,62 +133,86 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     public var scroll: ScrollSettings
     public var pointer: PointerSettings
     public var universalBackForward: Bool = true
+    /// Teclado com teclas de rolagem (padrões de teclado ao restaurar). Decidido quando o aparelho entra,
+    /// e não pelos valores atuais, para "restaurar" nunca trocar mouse por teclado.
+    public var isKeyboard: Bool = false
 
     public init(name: String, scroll: ScrollSettings = ScrollSettings(),
-                pointer: PointerSettings = PointerSettings(), universalBackForward: Bool = true) {
+                pointer: PointerSettings = PointerSettings(), universalBackForward: Bool = true,
+                isKeyboard: Bool = false) {
         self.name = name
         self.scroll = scroll
         self.pointer = pointer
         self.universalBackForward = universalBackForward
+        self.isKeyboard = isKeyboard
     }
 
-    private enum CodingKeys: String, CodingKey { case name, scroll, pointer, universalBackForward }
+    /// Nome que indica um teclado (as teclas de rolagem chegam pela interface de mouse dele).
+    public static func looksLikeKeyboard(_ name: String) -> Bool {
+        let n = name.lowercased()
+        return ["keyboard", "teclado", "kbd"].contains { n.contains($0) }
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, scroll, pointer, universalBackForward, isKeyboard }
 
     /// Campo que falta no JSON fica com o valor padrão.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Aparelho"
-        scroll = try c.decodeIfPresent(ScrollSettings.self, forKey: .scroll) ?? ScrollSettings()
-        pointer = try c.decodeIfPresent(PointerSettings.self, forKey: .pointer) ?? PointerSettings()
-        universalBackForward = try c.decodeIfPresent(Bool.self, forKey: .universalBackForward) ?? true
+        name = c.value(.name, or: "Aparelho")
+        scroll = c.value(.scroll, or: ScrollSettings())
+        pointer = c.value(.pointer, or: PointerSettings())
+        universalBackForward = c.value(.universalBackForward, or: true)
+        // Ajustes de antes deste campo: o padrão de teclado era o único com aceleração ao segurar.
+        isKeyboard = c.value(.isKeyboard, or: scroll.holdMaxGain > 1 || Self.looksLikeKeyboard(name))
     }
 }
 
 public struct AppSettings: Codable, Equatable, Sendable {
     public var devices: [DeviceKey: DeviceSettings]
     public var newDeviceDefaults: DeviceSettings   // pointer.speed = nil
-    public var launchAtLogin: Bool = true
     public var paused: Bool = false
 
-    public init(devices: [DeviceKey: DeviceSettings], newDeviceDefaults: DeviceSettings,
-                launchAtLogin: Bool = true, paused: Bool = false) {
+    public init(devices: [DeviceKey: DeviceSettings], newDeviceDefaults: DeviceSettings, paused: Bool = false) {
         self.devices = devices
         self.newDeviceDefaults = newDeviceDefaults
-        self.launchAtLogin = launchAtLogin
         self.paused = paused
     }
 
-    private enum CodingKeys: String, CodingKey { case devices, newDeviceDefaults, launchAtLogin, paused }
+    private enum CodingKeys: String, CodingKey { case devices, newDeviceDefaults, paused }
 
-    /// Campo que falta no JSON fica com o valor padrão (o de `initial`).
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        devices = try c.decodeIfPresent([DeviceKey: DeviceSettings].self, forKey: .devices) ?? AppSettings.initial.devices
-        newDeviceDefaults = try c.decodeIfPresent(DeviceSettings.self, forKey: .newDeviceDefaults)
-            ?? AppSettings.initial.newDeviceDefaults
-        launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? true
-        paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? false
+    /// Um aparelho ilegível some sozinho; os outros ficam. O JSON guarda o dicionário como
+    /// [chave, valor, chave, valor…] (chave que não é texto), então a leitura vai par a par.
+    private struct LossyDevices: Decodable {
+        var items: [DeviceKey: DeviceSettings] = [:]
+        /// Consome um valor qualquer sem ler nada (o contêiner só avança quando a leitura dá certo).
+        private struct Skip: Decodable { init(from decoder: Decoder) throws {} }
+        init() {}
+        init(from decoder: Decoder) throws {
+            var c = try decoder.unkeyedContainer()
+            while !c.isAtEnd {
+                let key = try? c.decode(DeviceKey.self)
+                if key == nil { _ = try? c.decode(Skip.self) }
+                guard !c.isAtEnd else { break }
+                if let key, let value = try? c.decode(DeviceSettings.self) {
+                    items[key] = value
+                } else {
+                    _ = try? c.decode(Skip.self)
+                }
+            }
+        }
     }
 
-    public static let initial = AppSettings(
-        devices: [
-            DeviceKey(vendorID: 0x24ae, productID: 0x1416, serial: "2607-54L"):
-                DeviceSettings(name: "Rapoo", pointer: PointerSettings(speed: 0.5105)),
-            DeviceKey(vendorID: 0xfeed, productID: 0x0, serial: "vial:f64c2b3c"):
-                DeviceSettings(name: "silakka54", scroll: .keyboardDefault, pointer: PointerSettings(speed: 0.6323)),
-        ],
-        newDeviceDefaults: DeviceSettings(name: "Novo aparelho")
-    )
+    /// Campo que falta ou ilegível fica com o padrão; um aparelho ruim não apaga os outros.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        devices = c.value(.devices, or: LossyDevices()).items
+        newDeviceDefaults = c.value(.newDeviceDefaults, or: AppSettings.initial.newDeviceDefaults)
+        paused = c.value(.paused, or: false)
+    }
+
+    /// Primeira execução: nenhum aparelho conhecido. Cada um entra com os padrões quando conecta,
+    /// sem mexer na velocidade do cursor até a pessoa pedir.
+    public static let initial = AppSettings(devices: [:], newDeviceDefaults: DeviceSettings(name: "Novo aparelho"))
 
     /// Aparelho desconhecido → `newDeviceDefaults`.
     public func settings(for key: DeviceKey) -> DeviceSettings {

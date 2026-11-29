@@ -90,6 +90,10 @@ private struct DevicePicker: View {
             }
             Divider()
             if let new = list.last { item(new) }
+            if current.key != nil && !current.connected {
+                Divider()
+                Button("Esquecer \(current.name)…") { model.confirmForget = true }
+            }
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: current.symbol)
@@ -120,6 +124,11 @@ private struct DevicePicker: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .help("Escolha o aparelho que você quer ajustar")
+        .confirmationDialog("Esquecer \(current.name)?", isPresented: $model.confirmForget) {
+            Button("Esquecer", role: .destructive) { model.forgetSelected() }
+        } message: {
+            Text("Os ajustes deste aparelho serão apagados. Se ele conectar de novo, entra com os padrões.")
+        }
         .accessibilityLabel("Aparelho: \(current.name)")
     }
 
@@ -247,6 +256,7 @@ private struct ScrollPage: View {
     var body: some View {
         let s = model.scroll
         Form {
+            if model.selectionIsContinuous { ContinuousNotice() }
             Section {
                 StylePicker(model: model)
                 ScrollPreview(settings: s)
@@ -454,6 +464,7 @@ private struct LineModePage: View {
     var body: some View {
         let s = model.scroll
         Form {
+            if model.selectionIsContinuous { ContinuousNotice() }
             Section {
                 if s.lineModeApps.isEmpty {
                     Text("Nenhum app na lista.")
@@ -527,8 +538,7 @@ private struct PointerPage: View {
         let p = model.device.pointer
         Form {
             Section {
-                Toggle(isOn: Binding(get: { p.speed != nil },
-                                     set: { on in model.edit { $0.pointer.speed = on ? (p.speed ?? 0.5) : nil } })) {
+                Toggle(isOn: Binding(get: { p.speed != nil }, set: { model.setFixedSpeed($0) })) {
                     Text("Definir a velocidade do cursor")
                     Text("Ligado: o cursor deste aparelho fica sempre nesta velocidade. Desligado: vale a dos Ajustes do Sistema.")
                 }
@@ -548,12 +558,33 @@ private struct PointerPage: View {
                     Text("Aceleração do macOS")
                     Text("Ligada: o cursor vai mais longe quando você move a mão rápido (padrão do Mac). Desligada: o mesmo movimento da mão leva sempre à mesma distância.")
                 }
+                .disabled(p.speed == nil)
             } header: {
                 Text("Aceleração")
+            } footer: {
+                if p.speed == nil {
+                    Text("Ligue \"Definir a velocidade do cursor\" para escolher a aceleração. Desligado, o BetterMouse não mexe no cursor deste aparelho.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             ResetSection(title: "Restaurar padrões do cursor…", what: "A velocidade e a aceleração",
                          device: model.selectedEntry.name) { model.reset(.pointer) }
+        }
+    }
+}
+
+/// Trackpad e Magic Mouse: a rolagem deles já é suave e passa sem mudança.
+private struct ContinuousNotice: View {
+    var body: some View {
+        Section {
+            Label {
+                Text("A rolagem deste aparelho já é suave, e o BetterMouse não mexe nela. Estes ajustes valem para mouses com roda e teclados com teclas de rolagem.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "info.circle").foregroundStyle(.secondary)
+            }
         }
     }
 }
@@ -567,13 +598,13 @@ private struct ButtonsPage: View {
         Form {
             Section {
                 Toggle(isOn: model.backForward) {
-                    Text("Botões laterais voltam e avançam")
+                    Text("Voltar e avançar também no Safari e no Finder")
                     Text("O botão de trás volta para a página ou pasta anterior. O da frente avança.")
                 }
             } header: {
                 Text("Voltar e avançar")
             } footer: {
-                Text("No Safari, no Finder e em outros apps da Apple, o BetterMouse transforma o botão no gesto de deslizar do trackpad, porque esses apps não entendem o botão. No Chrome e na maioria dos apps, o botão segue como está.")
+                Text("Os apps da Apple (Safari, Finder e outros) não entendem os botões laterais. Ligado, o BetterMouse transforma o botão no gesto de deslizar do trackpad nesses apps. No Chrome e na maioria dos apps, os botões já funcionam sozinhos, com isto ligado ou desligado.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -638,7 +669,7 @@ private struct GeneralPage: View {
     }
 
     private var loginNote: String? {
-        if !LaunchAtLogin.isAvailable { return "Só funciona com o app instalado na pasta Aplicativos." }
+        if !LaunchAtLogin.isAvailable { return "Só funciona com o BetterMouse.app, e não com o programa aberto pelo Terminal." }
         if LaunchAtLogin.needsApproval { return "Falta aprovar em Ajustes do Sistema › Geral › Itens de Início." }
         return nil
     }

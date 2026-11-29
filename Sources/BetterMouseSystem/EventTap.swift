@@ -14,6 +14,8 @@ public final class EventTap {
     private let box = PortBox()
     private var source: CFRunLoopSource?
     private let tapEnable: (Bool) -> Void
+    /// Chamado quando o macOS desliga o tap (depois de religar). Quem usa confere se a permissão ainda existe.
+    public var onDisabled: (() -> Void)?
 
     static let mask: CGEventMask = [CGEventType.scrollWheel, .leftMouseDown, .rightMouseDown,
                                     .otherMouseDown, .otherMouseUp]
@@ -68,6 +70,7 @@ public final class EventTap {
     func handleSystemEvent(_ type: CGEventType) {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapEnable(true)
+            onDisabled?()
         }
     }
 
