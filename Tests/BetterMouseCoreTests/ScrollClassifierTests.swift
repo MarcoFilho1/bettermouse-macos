@@ -49,11 +49,11 @@ private func classify(_ i: ScrollInput, _ st: ScrollSettings = s) -> ScrollActio
         #expect(classify(wheel(y: 6)) == .smooth(steps: -1, axis: .vertical))
     }
     @Test func commandWheelIsFlipOnly() {
-        #expect(classify(wheel(y: -1, command: true)) == .flipOnly)
+        #expect(classify(wheel(y: -1, inverted: true, command: true)) == .flipOnly)
     }
     @Test func controlAndOptionAreFlipOnly() {
-        #expect(classify(wheel(y: -1, control: true)) == .flipOnly)
-        #expect(classify(wheel(y: -1, option: true)) == .flipOnly)
+        #expect(classify(wheel(y: -1, inverted: true, control: true)) == .flipOnly)
+        #expect(classify(wheel(y: -1, inverted: true, option: true)) == .flipOnly)
     }
     @Test func modifiersSmoothWhenSettingOff() {
         var m = s; m.modifiersSkipAnimation = false
@@ -77,6 +77,13 @@ private func classify(_ i: ScrollInput, _ st: ScrollSettings = s) -> ScrollActio
     }
     @Test func animationOffIsFlipOnly() {
         var o = s; o.animated = false
-        #expect(classify(wheel(y: -1), o) == .flipOnly)
+        #expect(classify(wheel(y: -1, inverted: true), o) == .flipOnly)
+    }
+    @Test func animationOffPassesWhenSystemAlreadyMatches() {
+        var o = s; o.animated = false
+        #expect(classify(wheel(y: -1, inverted: false), o) == .passThrough)
+        o.direction = .natural
+        #expect(classify(wheel(y: -1, inverted: true), o) == .passThrough)
+        #expect(classify(wheel(y: -1, inverted: false), o) == .flipOnly)
     }
 }

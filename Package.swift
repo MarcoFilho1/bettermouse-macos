@@ -26,7 +26,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "BetterMouse",
-            dependencies: ["BetterMouseCore"],
+            dependencies: ["BetterMouseCore", "BetterMouseSystem"],
             path: "Sources/BetterMouse"
         ),
         .testTarget(

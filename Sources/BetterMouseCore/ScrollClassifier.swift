@@ -51,9 +51,10 @@ public enum ScrollClassifier {
         } else {
             return .passThrough   // roda inclinada sem shift, ou delta zero
         }
-        if !settings.animated { return .flipOnly }
-        if settings.modifiersSkipAnimation && (input.command || input.control || input.option) {
-            return .flipOnly
+        if !settings.animated || (settings.modifiersSkipAnimation && (input.command || input.control || input.option)) {
+            // Só troca o sinal quando a direção do sistema difere da escolhida.
+            let needsFlip = (settings.direction == .windows) == input.invertedFromDevice
+            return needsFlip ? .flipOnly : .passThrough
         }
         // Convenção do aparelho (macOS sem rolagem natural): -1 = roda para o usuário.
         let device = input.invertedFromDevice ? -raw : raw
