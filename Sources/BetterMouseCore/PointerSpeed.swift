@@ -7,9 +7,12 @@ public enum PointerSpeed {
         1 / (1.0 / 1200 + v * (1.0 / 40 - 1.0 / 1200))
     }
 
-    /// Trunca, como IOFixed(x * 65536).
-    public static func ioFixed(_ value: Double) -> Int32 {
-        Int32(truncatingIfNeeded: Int64(value * 65536))
+    /// Trunca para zero, como IOFixed(x * 65536) no LinearMouse.
+    /// Valor não finito ou fora de Int32 → nil (o chamador não grava nada).
+    public static func ioFixed(_ value: Double) -> Int32? {
+        let scaled = value * 65536
+        guard scaled.isFinite, let fixed = Int32(exactly: scaled.rounded(.towardZero)) else { return nil }
+        return fixed
     }
 
     /// Inversa de `resolution(fromSpeed:)`, limitada a 0…1.
