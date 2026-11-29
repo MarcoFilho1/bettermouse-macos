@@ -1,0 +1,64 @@
+import Foundation
+
+public struct ScrollInput: Sendable {
+    public var isContinuous: Bool
+    public var hasPhase: Bool
+    public var hasMomentum: Bool
+    public var isOwnEvent: Bool          // marca 0x424D
+    public var lineDeltaY: Int
+    public var lineDeltaX: Int
+    /// NSEvent.isDirectionInvertedFromDevice (true com a rolagem natural ligada).
+    public var invertedFromDevice: Bool
+    public var shift: Bool
+    public var command: Bool
+    public var control: Bool
+    public var option: Bool
+
+    public init(isContinuous: Bool, hasPhase: Bool, hasMomentum: Bool, isOwnEvent: Bool,
+                lineDeltaY: Int, lineDeltaX: Int, invertedFromDevice: Bool,
+                shift: Bool, command: Bool, control: Bool, option: Bool) {
+        self.isContinuous = isContinuous; self.hasPhase = hasPhase
+        self.hasMomentum = hasMomentum; self.isOwnEvent = isOwnEvent
+        self.lineDeltaY = lineDeltaY; self.lineDeltaX = lineDeltaX
+        self.invertedFromDevice = invertedFromDevice
+        self.shift = shift; self.command = command; self.control = control; self.option = option
+    }
+}
+
+/// Convenção de `steps`: valor > 0 move a vista para o conteúdo seguinte
+/// (para baixo no eixo vertical, para a direita no horizontal).
+/// A magnitude é sempre 1 por evento; o motor converte em pixels.
+public enum ScrollAction: Equatable, Sendable {
+    case passThrough
+    case flipOnly                        // mesma forma, só a direção ajustada
+    case smooth(steps: Double, axis: Axis)
+    public enum Axis: Sendable { case vertical, horizontal }
+}
+
+public enum ScrollClassifier {
+    public static func classify(_ input: ScrollInput, settings: ScrollSettings, paused: Bool) -> ScrollAction {
+        if paused || input.isOwnEvent || input.isContinuous || input.hasPhase || input.hasMomentum {
+            return .passThrough
+        }
+        let horizontal: Bool
+        let raw: Int
+        if input.shift && settings.shiftMakesHorizontal && (input.lineDeltaY != 0 || input.lineDeltaX != 0) {
+            horizontal = true
+            raw = input.lineDeltaY != 0 ? input.lineDeltaY : input.lineDeltaX
+        } else if input.lineDeltaY != 0 {
+            horizontal = false
+            raw = input.lineDeltaY
+        } else {
+            return .passThrough   // roda inclinada sem shift, ou delta zero
+        }
+        if !settings.animated { return .flipOnly }
+        if settings.modifiersSkipAnimation && (input.command || input.control || input.option) {
+            return .flipOnly
+        }
+        // Convenção do aparelho (macOS sem rolagem natural): -1 = roda para o usuário.
+        let device = input.invertedFromDevice ? -raw : raw
+        let sign: Double = device > 0 ? 1 : -1
+        let steps = settings.direction == .windows ? -sign : sign
+        return .smooth(steps: steps, axis: horizontal ? .horizontal : .vertical)
+    }
+}

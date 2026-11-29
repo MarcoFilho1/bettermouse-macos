@@ -1,0 +1,82 @@
+import Testing
+@testable import BetterMouseCore
+
+private let s = ScrollSettings()
+
+private func wheel(y: Int = 0, x: Int = 0, inverted: Bool = false, shift: Bool = false,
+                   command: Bool = false, control: Bool = false, option: Bool = false) -> ScrollInput {
+    ScrollInput(isContinuous: false, hasPhase: false, hasMomentum: false, isOwnEvent: false,
+                lineDeltaY: y, lineDeltaX: x, invertedFromDevice: inverted,
+                shift: shift, command: command, control: control, option: option)
+}
+
+private func classify(_ i: ScrollInput, _ st: ScrollSettings = s) -> ScrollAction {
+    ScrollClassifier.classify(i, settings: st, paused: false)
+}
+
+@Suite struct ScrollClassifierTests {
+    @Test func trackpadPassesThrough() {
+        var i = wheel(y: -1); i.isContinuous = true; i.hasPhase = true
+        #expect(classify(i) == .passThrough)
+    }
+    @Test func momentumPassesThrough() {
+        var i = wheel(y: -1); i.hasMomentum = true
+        #expect(classify(i) == .passThrough)
+    }
+    @Test func ownEventsPassThrough() {
+        var i = wheel(y: -1); i.isOwnEvent = true
+        #expect(classify(i) == .passThrough)
+    }
+    @Test func pausedPassesThrough() {
+        #expect(ScrollClassifier.classify(wheel(y: -1), settings: s, paused: true) == .passThrough)
+    }
+    @Test func wheelBecomesSmoothVertical() {
+        #expect(classify(wheel(y: -1)) == .smooth(steps: 1, axis: .vertical))
+    }
+    @Test func naturalDirectionKeepsSign() {
+        var n = s; n.direction = .natural
+        #expect(classify(wheel(y: -1), n) == .smooth(steps: -1, axis: .vertical))
+    }
+    @Test func invertedFromDeviceNormalizesWindows() {
+        #expect(classify(wheel(y: 1, inverted: true)) == .smooth(steps: 1, axis: .vertical))
+    }
+    @Test func invertedFromDeviceNormalizesNatural() {
+        var n = s; n.direction = .natural
+        #expect(classify(wheel(y: 1, inverted: true), n) == .smooth(steps: -1, axis: .vertical))
+    }
+    @Test func oneStepPerEvent() {
+        #expect(classify(wheel(y: -4)) == .smooth(steps: 1, axis: .vertical))
+        #expect(classify(wheel(y: 6)) == .smooth(steps: -1, axis: .vertical))
+    }
+    @Test func commandWheelIsFlipOnly() {
+        #expect(classify(wheel(y: -1, command: true)) == .flipOnly)
+    }
+    @Test func controlAndOptionAreFlipOnly() {
+        #expect(classify(wheel(y: -1, control: true)) == .flipOnly)
+        #expect(classify(wheel(y: -1, option: true)) == .flipOnly)
+    }
+    @Test func modifiersSmoothWhenSettingOff() {
+        var m = s; m.modifiersSkipAnimation = false
+        #expect(classify(wheel(y: -1, command: true), m) == .smooth(steps: 1, axis: .vertical))
+    }
+    @Test func shiftWheelIsHorizontal() {
+        #expect(classify(wheel(y: -1, shift: true)) == .smooth(steps: 1, axis: .horizontal))
+    }
+    @Test func shiftWheelOnHorizontalAxisIsHorizontal() {
+        #expect(classify(wheel(x: -1, shift: true)) == .smooth(steps: 1, axis: .horizontal))
+    }
+    @Test func shiftOffKeepsVertical() {
+        var o = s; o.shiftMakesHorizontal = false
+        #expect(classify(wheel(y: -1, shift: true), o) == .smooth(steps: 1, axis: .vertical))
+    }
+    @Test func tiltWheelPassesThrough() {
+        #expect(classify(wheel(y: 0, x: 1)) == .passThrough)
+    }
+    @Test func zeroDeltaPassesThrough() {
+        #expect(classify(wheel()) == .passThrough)
+    }
+    @Test func animationOffIsFlipOnly() {
+        var o = s; o.animated = false
+        #expect(classify(wheel(y: -1), o) == .flipOnly)
+    }
+}
