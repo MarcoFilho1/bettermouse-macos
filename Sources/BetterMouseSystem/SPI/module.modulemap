@@ -1,0 +1,4 @@
+module BetterMouseSPI {
+    header "IOKitSPI.h"
+    export *
+}
