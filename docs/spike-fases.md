@@ -77,3 +77,15 @@ Faça o procedimento uma vez para cada um dos 3 modos.
 | nophase |  |  |  |
 | phased |  |  |  |
 | phased-noclick |  |  |  |
+
+## Mola nas bordas
+
+Achado da Tarefa 5, lendo o código do LinearMouse (`SmoothedScrollingTransformer.swift`).
+
+- A opção "Allow scroll bouncing" do LinearMouse (`bouncing`, `allowsBouncing`) liga ou desliga as fases.
+- Com `bouncing = false`, `allowsBouncingForConfiguredAxes()` devolve `false`. Então `phasesFor(_, appliesPhases: false)` devolve `(nil, .none)`.
+- Ou seja, o LinearMouse tira a mola tirando as fases. É exatamente a rolagem contínua sem fase, a causa do bug do WhatsApp.
+- Não existe campo ou flag no código dele que tire a mola e mantenha began/changed/ended.
+- Os eventos de gesto que acompanham a rolagem também não trazem controle de mola.
+- Decisão: o emissor NÃO implementa supressão. Mantém as fases sempre (ruling R11: fases são obrigatórias).
+- Pendente: verificar na Tarefa 6 (teste real) se a mola aparece nas bordas. Se aparecer, o spec aceita a mola como custo da correção, ou a Tarefa 6 testa alternativas (por exemplo, `ended` mais cedo perto da borda).
