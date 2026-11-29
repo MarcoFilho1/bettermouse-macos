@@ -11,40 +11,62 @@ public final class ScrollEngine {
     private let emitter: ScrollEmitter
     private let now: () -> Double
 
-    private var vertical: ScrollAnimator
-    private var horizontal: ScrollAnimator
-    private var animatorConfig: (CurveKind, Double)
+    private var vertical: any StepAnimator
+    private var horizontal: any StepAnimator
+    private var animatorConfig: AnimatorConfig
     private var sequencer = PhaseSequencer()
     private var flags: CGEventFlags = []
+    private var lastMoveAt = -Double.infinity
+    private var holdMs: Double = 0
+    private var holdAccelY = HoldAcceleration()
+    private var holdAccelX = HoldAcceleration()
     private let naturalScrolling: () -> Bool
+    /// Bundle id do app sob o cursor do evento. Chamado só no primeiro passo de cada gesto.
+    private let targetApp: (CGEvent) -> String?
+    /// Modo de linha do gesto atual (pontos por linha) ou nil. Decidido no início do gesto.
+    private var linePoints: Double?
+    private var lineY = LineQuantizer(pointsPerLine: 14)
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
         let natural = NaturalScrolling()
         self.init(settings: settings, deviceForEvent: deviceForEvent, clock: clock, emitter: emitter,
-                  now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn })
+                  now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn },
+                  targetApp: { TargetApp.bundleID(at: $0.location) })
     }
 
     /// `now` dá o tempo em ms na mesma base dos quadros do relógio (os testes passam o tempo do relógio falso).
     init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
          clock: FrameClockProtocol, emitter: ScrollEmitter, now: @escaping () -> Double,
-         naturalScrolling: @escaping () -> Bool = { false }) {
+         naturalScrolling: @escaping () -> Bool = { false },
+         targetApp: @escaping (CGEvent) -> String? = { _ in nil }) {
         self.naturalScrolling = naturalScrolling
+        self.targetApp = targetApp
         self.settings = settings
         self.deviceForEvent = deviceForEvent
         self.clock = clock
         self.emitter = emitter
         self.now = now
         let s = settings().newDeviceDefaults.scroll
-        animatorConfig = (s.curve, s.durationMs)
+        animatorConfig = AnimatorConfig(s)
         vertical = Self.makeAnimator(s)
         horizontal = Self.makeAnimator(s)
         clock.onFrame = { [weak self] t in self?.frame(at: t) }
     }
 
-    private static func makeAnimator(_ s: ScrollSettings) -> ScrollAnimator {
-        let curve: any ScrollCurve = s.curve == .linear ? LinearCurve() : ChromiumWindowsCurve()
-        return ScrollAnimator(curve: curve, durationMs: s.durationMs)
+    private struct AnimatorConfig: Equatable {
+        let curve: CurveKind, durationMs: Double, attackMs: Double, tailMs: Double
+        init(_ s: ScrollSettings) {
+            curve = s.curve; durationMs = s.durationMs; attackMs = s.fluidAttackMs; tailMs = s.fluidTailMs
+        }
+    }
+
+    private static func makeAnimator(_ s: ScrollSettings) -> any StepAnimator {
+        switch s.curve {
+        case .fluid: return FluidAnimator(attackMs: s.fluidAttackMs, tailMs: s.fluidTailMs)
+        case .linear: return ScrollAnimator(curve: LinearCurve(), durationMs: s.durationMs)
+        case .chromiumWindows: return ScrollAnimator(curve: ChromiumWindowsCurve(), durationMs: s.durationMs)
+        }
     }
 
     private var animating: Bool { vertical.isActive || horizontal.isActive }
@@ -78,8 +100,10 @@ public final class ScrollEngine {
     private func endGesture(via post: ((CGEvent) -> Void)?) {
         vertical.stop()
         horizontal.stop()
-        for d in sequencer.interrupt() { emitter.emit(d, flags: flags, via: post) }
+        for d in sequencer.interrupt() { emitter.emit(d, flags: flags, linePoints: linePoints, via: post) }
+        lastMoveAt = -Double.infinity
         clock.stop()
+        linePoints = nil
     }
 
     private func handleScroll(_ event: CGEvent) -> CGEvent? {
@@ -93,31 +117,65 @@ public final class ScrollEngine {
         case .flipOnly:
             return emitter.flip(event)
         case .smooth(let steps, let axis):
-            if !animating && (animatorConfig.0 != s.curve || animatorConfig.1 != s.durationMs) {
-                animatorConfig = (s.curve, s.durationMs)
-                vertical = Self.makeAnimator(s)
-                horizontal = Self.makeAnimator(s)
-            }
-            flags = event.flags
-            // Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
-            let pixels = -steps * s.pixelsPerStep
-            let t = now()
-            switch axis {
-            case .vertical: vertical.addStep(pixels: pixels, at: t)
-            case .horizontal: horizontal.addStep(pixels: pixels, at: t)
-            }
-            if !clock.isRunning { clock.start() }
-            return nil
+            startStep(event, s)
+            addStep(steps, axis: axis, s)
+        case .diagonal(let v, let h):
+            startStep(event, s)
+            addStep(v, axis: .vertical, s)
+            addStep(h, axis: .horizontal, s)
+        }
+        if !clock.isRunning { clock.start() }
+        return nil
+    }
+
+    /// Preparação comum a cada passo: animadores, flags e (em gesto novo) o modo de linha do app alvo.
+    private func startStep(_ event: CGEvent, _ s: ScrollSettings) {
+        if !animating && animatorConfig != AnimatorConfig(s) {
+            animatorConfig = AnimatorConfig(s)
+            vertical = Self.makeAnimator(s)
+            horizontal = Self.makeAnimator(s)
+        }
+        flags = event.flags
+        holdMs = s.gestureHoldMs
+        // Relógio parado = gesto novo: decide aqui, uma só vez, se o app alvo usa o modo de linha.
+        if !clock.isRunning {
+            linePoints = s.lineModePoints(forBundleID: targetApp(event))
+            if let lp = linePoints { lineY.reset(pointsPerLine: lp) }
+        }
+    }
+
+    /// Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.
+    /// Cada eixo tem a sua aceleração de "segurar", para a diagonal não zerar o ganho do outro eixo.
+    private func addStep(_ steps: Double, axis: ScrollAction.Axis, _ s: ScrollSettings) {
+        let t = now()
+        let sign: Double = steps > 0 ? 1 : -1
+        switch axis {
+        case .vertical:
+            holdAccelY.maxGain = s.holdMaxGain; holdAccelY.rampMs = s.holdRampMs
+            vertical.addStep(pixels: -steps * s.pixelsPerStep * holdAccelY.gain(at: t, sign: sign), at: t)
+        case .horizontal:
+            holdAccelX.maxGain = s.holdMaxGain; holdAccelX.rampMs = s.holdRampMs
+            horizontal.addStep(pixels: -steps * s.pixelsPerStep * holdAccelX.gain(at: t, sign: sign), at: t)
         }
     }
 
     private func frame(at t: Double) {
-        let dy = vertical.frame(at: t)
+        var dy = vertical.frame(at: t)
         let dx = horizontal.frame(at: t)
-        for d in sequencer.next(dx: dx, dy: dy, animatorActive: animating) {
-            emitter.emit(d, flags: flags)
+        if dx != 0 || dy != 0 || animating { lastMoveAt = t }
+        // Modo de linha: no eixo vertical só linhas inteiras saem; o lateral segue em pixels.
+        if linePoints != nil {
+            dy = lineY.take(dy)
         }
-        if !animating { clock.stop() }
+        // O gesto segue aberto por `holdMs` depois do último movimento.
+        let active = animating || t - lastMoveAt < holdMs
+        for d in sequencer.next(dx: dx, dy: dy, animatorActive: active) {
+            emitter.emit(d, flags: flags, linePoints: linePoints)
+        }
+        if !active {
+            clock.stop()
+            linePoints = nil
+        }
     }
 
     static func input(from event: CGEvent, naturalScrolling: Bool) -> ScrollInput {

@@ -32,6 +32,8 @@ public enum ScrollAction: Equatable, Sendable {
     case passThrough
     case flipOnly                        // mesma forma, só a direção ajustada
     case smooth(steps: Double, axis: Axis)
+    /// Os dois eixos no mesmo evento (teclado com cima + lado apertados): um passo em cada eixo.
+    case diagonal(vertical: Double, horizontal: Double)
     public enum Axis: Sendable { case vertical, horizontal }
 }
 
@@ -42,14 +44,20 @@ public enum ScrollClassifier {
         }
         let horizontal: Bool
         let raw: Int
+        let diagonal = !input.shift && input.lineDeltaY != 0 && input.lineDeltaX != 0
         if input.shift && settings.shiftMakesHorizontal && (input.lineDeltaY != 0 || input.lineDeltaX != 0) {
             horizontal = true
             raw = input.lineDeltaY != 0 ? input.lineDeltaY : input.lineDeltaX
         } else if input.lineDeltaY != 0 {
             horizontal = false
             raw = input.lineDeltaY
+        } else if input.lineDeltaX != 0 {
+            // Roda inclinada ou rolagem horizontal do teclado (QMK manda linhas no eixo 2).
+            // Mesma convenção do vertical: valor positivo move a vista para trás (para a esquerda).
+            horizontal = true
+            raw = input.lineDeltaX
         } else {
-            return .passThrough   // roda inclinada sem shift, ou delta zero
+            return .passThrough   // delta zero
         }
         if !settings.animated || (settings.modifiersSkipAnimation && (input.command || input.control || input.option)) {
             // Só troca o sinal quando a direção do sistema difere da escolhida.
@@ -57,9 +65,14 @@ public enum ScrollClassifier {
             return needsFlip ? .flipOnly : .passThrough
         }
         // Convenção do aparelho (macOS sem rolagem natural): -1 = roda para o usuário.
-        let device = input.invertedFromDevice ? -raw : raw
-        let sign: Double = device > 0 ? 1 : -1
-        let steps = settings.direction == .windows ? -sign : sign
-        return .smooth(steps: steps, axis: horizontal ? .horizontal : .vertical)
+        func steps(_ raw: Int) -> Double {
+            let device = input.invertedFromDevice ? -raw : raw
+            let sign: Double = device > 0 ? 1 : -1
+            return settings.direction == .windows ? -sign : sign
+        }
+        if diagonal {
+            return .diagonal(vertical: steps(input.lineDeltaY), horizontal: steps(input.lineDeltaX))
+        }
+        return .smooth(steps: steps(raw), axis: horizontal ? .horizontal : .vertical)
     }
 }

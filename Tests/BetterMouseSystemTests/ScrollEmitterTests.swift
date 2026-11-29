@@ -73,3 +73,35 @@ import BetterMouseCore
         #expect(posted.allSatisfy { $0.type.rawValue == 29 })
     }
 }
+
+@Suite struct ScrollEmitterFieldTests {
+    private func event(_ dy: Double, dx: Double = 0, linePoints: Double? = nil) -> CGEvent {
+        ScrollEmitter(post: { _ in }).makeScrollEvent(.init(phase: .changed, dx: dx, dy: dy), flags: [],
+                                                     linePoints: linePoints)
+    }
+
+    /// Ponto fixo = ponto / 10, como um aparelho real (o Terminal lê esse campo).
+    @Test func fixedIsPointOverTen() {
+        let e = event(44, dx: -11)
+        #expect(e.getDoubleValueField(.scrollWheelEventPointDeltaAxis1) == 44)
+        #expect(abs(e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1) - 4.4) < 0.001)
+        #expect(e.getDoubleValueField(.scrollWheelEventPointDeltaAxis2) == -11)
+        #expect(abs(e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2) - -1.1) < 0.001)
+    }
+
+    /// Campo de linha: sinal do movimento, no mínimo 1, parte inteira do ponto fixo.
+    @Test func lineFieldFollowsFixed() {
+        #expect(event(44).getIntegerValueField(.scrollWheelEventDeltaAxis1) == 4)
+        #expect(event(3).getIntegerValueField(.scrollWheelEventDeltaAxis1) == 1)
+        #expect(event(-3).getIntegerValueField(.scrollWheelEventDeltaAxis1) == -1)
+        #expect(event(0).getIntegerValueField(.scrollWheelEventDeltaAxis1) == 0)
+        #expect(event(0, dx: -25).getIntegerValueField(.scrollWheelEventDeltaAxis2) == -2)
+    }
+
+    @Test func lineFieldRule() {
+        #expect(ScrollEmitter.lineField(fixed: 0) == 0)
+        #expect(ScrollEmitter.lineField(fixed: 0.2) == 1)
+        #expect(ScrollEmitter.lineField(fixed: -0.2) == -1)
+        #expect(ScrollEmitter.lineField(fixed: 7.9) == 7)
+    }
+}
