@@ -58,3 +58,17 @@ import Testing
         #expect(ripple < 0.15)
     }
 }
+
+@Suite struct TrajectoryTests {
+    @Test func endsAtExactDistance() {
+        let s = ScrollSettings()
+        let path = s.trajectory(stepTimes: [0, 120, 240], durationMs: 2000)
+        #expect(abs(path.last! - 3 * s.pixelsPerStep) < 1e-6)
+    }
+
+    @Test func instantJumps() {
+        var s = ScrollSettings(); s.animated = false
+        let path = s.trajectory(stepTimes: [0], durationMs: 20)
+        #expect(path.first == s.pixelsPerStep)
+    }
+}
