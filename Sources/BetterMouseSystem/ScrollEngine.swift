@@ -26,6 +26,8 @@ public final class ScrollEngine {
     /// Modo de linha do gesto atual (pontos por linha) ou nil. Decidido no início do gesto.
     private var linePoints: Double?
     private var lineY = LineQuantizer(pointsPerLine: 14)
+    /// Onde o cursor estava na última consulta do app alvo.
+    private var resolvedAt = CGPoint(x: CGFloat.infinity, y: CGFloat.infinity)
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
@@ -137,11 +139,29 @@ public final class ScrollEngine {
         }
         flags = event.flags
         holdMs = s.gestureHoldMs
-        // Relógio parado = gesto novo: decide aqui, uma só vez, se o app alvo usa o modo de linha.
+        // Relógio parado = gesto novo: decide aqui se o app alvo usa o modo de linha.
+        // Com o gesto ainda vivo (cauda + tempo de juntar passos, ~1 s), o cursor pode ter ido para outro app:
+        // se ele andou, consulta de novo; se o modo mudou, fecha o gesto e começa outro com o modo certo.
+        // Sem isso, rolar no Chrome e logo depois no Terminal deixava o Terminal em pixels (forte demais).
+        let location = event.location
         if !clock.isRunning {
-            linePoints = s.lineModePoints(forBundleID: targetApp(event))
-            if let lp = linePoints { lineY.reset(pointsPerLine: lp) }
+            setLineMode(s.lineModePoints(forBundleID: targetApp(event)), at: location)
+        } else if hypot(location.x - resolvedAt.x, location.y - resolvedAt.y) > Self.reResolveDistance {
+            let points = s.lineModePoints(forBundleID: targetApp(event))
+            resolvedAt = location
+            if points != linePoints {
+                endGesture(via: nil)
+                setLineMode(points, at: location)
+            }
         }
+    }
+
+    private static let reResolveDistance: CGFloat = 24
+
+    private func setLineMode(_ points: Double?, at location: CGPoint) {
+        linePoints = points
+        resolvedAt = location
+        if let lp = points { lineY.reset(pointsPerLine: lp) }
     }
 
     /// Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.

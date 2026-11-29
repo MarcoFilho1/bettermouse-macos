@@ -77,6 +77,10 @@ final class Rig {
         CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: -1, wheel2: 0, wheel3: 0)!
     }
 
+    static func wheel(at location: CGPoint) -> CGEvent {
+        let e = wheel(); e.location = location; return e
+    }
+
     static func mouse(_ type: CGEventType) -> CGEvent {
         let button: CGMouseButton = type == .rightMouseDown ? .right : (type == .leftMouseDown ? .left : .center)
         return CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: button)!
@@ -344,6 +348,32 @@ final class Rig {
         _ = rig.engine.handle(Rig.wheel())
         rig.clock.tick(800)
         #expect(rig.resolves == 2)
+    }
+
+    /// Gesto vivo no Chrome e o cursor vai para o Terminal: o passo seguinte já sai em linhas inteiras.
+    @Test func movingToAnotherAppMidGestureSwitchesMode() {
+        let rig = Rig()
+        rig.target = "com.google.Chrome"
+        _ = rig.engine.handle(Rig.wheel(at: CGPoint(x: 100, y: 100)))
+        rig.clock.tick(100)
+        rig.target = "com.apple.Terminal"
+        let before = rig.out.count
+        _ = rig.engine.handle(Rig.wheel(at: CGPoint(x: 600, y: 100)))
+        rig.clock.tick(1500)
+        #expect(rig.resolves == 2)
+        let after = rig.out[before...].filter { $0.phase != .ended }
+        #expect(!after.isEmpty)
+        for p in after where p.phase == .changed || p.phase == .began { #expect(p.fy == p.dy / 14) }
+    }
+
+    /// Cursor parado no mesmo lugar: não consulta de novo a cada passo.
+    @Test func sameSpotDoesNotReResolve() {
+        let rig = terminalRig()
+        _ = rig.engine.handle(Rig.wheel(at: CGPoint(x: 100, y: 100)))
+        rig.clock.tick(100)
+        _ = rig.engine.handle(Rig.wheel(at: CGPoint(x: 110, y: 105)))
+        rig.clock.tick(1500)
+        #expect(rig.resolves == 1)
     }
 
     /// Fora do modo de linha: pixels inteiros e ponto fixo = ponto / 10.

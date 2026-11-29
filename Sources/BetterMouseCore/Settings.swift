@@ -102,6 +102,15 @@ public struct PointerSettings: Codable, Equatable, Sendable {
         self.speed = speed
         self.accelerationEnabled = accelerationEnabled
     }
+
+    private enum CodingKeys: String, CodingKey { case speed, accelerationEnabled }
+
+    /// Campo que falta no JSON fica com o valor padrão.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        speed = try c.decodeIfPresent(Double.self, forKey: .speed)
+        accelerationEnabled = try c.decodeIfPresent(Bool.self, forKey: .accelerationEnabled) ?? false
+    }
 }
 
 public struct DeviceSettings: Codable, Equatable, Sendable {
@@ -117,6 +126,17 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
         self.pointer = pointer
         self.universalBackForward = universalBackForward
     }
+
+    private enum CodingKeys: String, CodingKey { case name, scroll, pointer, universalBackForward }
+
+    /// Campo que falta no JSON fica com o valor padrão.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Aparelho"
+        scroll = try c.decodeIfPresent(ScrollSettings.self, forKey: .scroll) ?? ScrollSettings()
+        pointer = try c.decodeIfPresent(PointerSettings.self, forKey: .pointer) ?? PointerSettings()
+        universalBackForward = try c.decodeIfPresent(Bool.self, forKey: .universalBackForward) ?? true
+    }
 }
 
 public struct AppSettings: Codable, Equatable, Sendable {
@@ -131,6 +151,18 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.newDeviceDefaults = newDeviceDefaults
         self.launchAtLogin = launchAtLogin
         self.paused = paused
+    }
+
+    private enum CodingKeys: String, CodingKey { case devices, newDeviceDefaults, launchAtLogin, paused }
+
+    /// Campo que falta no JSON fica com o valor padrão (o de `initial`).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        devices = try c.decodeIfPresent([DeviceKey: DeviceSettings].self, forKey: .devices) ?? AppSettings.initial.devices
+        newDeviceDefaults = try c.decodeIfPresent(DeviceSettings.self, forKey: .newDeviceDefaults)
+            ?? AppSettings.initial.newDeviceDefaults
+        launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? true
+        paused = try c.decodeIfPresent(Bool.self, forKey: .paused) ?? false
     }
 
     public static let initial = AppSettings(
