@@ -18,9 +18,9 @@ public struct DeviceKey: Codable, Hashable, Sendable {
 public struct ScrollSettings: Codable, Equatable, Sendable {
     public var direction: ScrollDirection = .windows
     public var linesPerStep: Double = 3
-    public var pixelsPerLine: Double = 100.0 / 3   // Tarefa 2 troca pelo valor do Chromium
+    public var pixelsPerLine: Double = 100.0 / 3   // Chromium Windows: 100 px por 3 linhas
     public var animated: Bool = true
-    public var durationMs: Double = 150            // Tarefa 2 troca pelo valor do Chromium
+    public var durationMs: Double = 200            // Chromium: 12 frames a 60 Hz (distância curta)
     public var curve: CurveKind = .chromiumWindows
     public var shiftMakesHorizontal: Bool = true
     public var modifiersSkipAnimation: Bool = true
