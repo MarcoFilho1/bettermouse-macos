@@ -28,21 +28,38 @@ public final class ScrollEngine {
     private var lineY = LineQuantizer(pointsPerLine: 14)
     /// Onde o cursor estava na última consulta do app alvo.
     private var resolvedAt = CGPoint(x: CGFloat.infinity, y: CGFloat.infinity)
+    /// Bundle id do app da frente (em cache, atualizado por notificação; nunca consultado por evento).
+    private let frontmostApp: () -> String?
+    /// Posta o gesto de voltar/avançar. O segundo argumento é o poster do callback do tap, quando existe.
+    private let postSwipe: (SwipeSide, ((CGEvent) -> Void)?) -> Void
+    /// Botões laterais cujo `down` virou gesto: o `up` deles também some.
+    private var swallowedButtons = Set<Int64>()
 
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
         let natural = NaturalScrolling()
+        let front = FrontmostApp()
         self.init(settings: settings, deviceForEvent: deviceForEvent, clock: clock, emitter: emitter,
                   now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn },
-                  targetApp: { TargetApp.bundleID(at: $0.location) })
+                  targetApp: { TargetApp.bundleID(at: $0.location) },
+                  frontmostApp: { front.bundleID },
+                  postSwipe: { side, ahead in
+                      NavigationSwipe.post(side) { e in
+                          if let ahead { ahead(e) } else { e.post(tap: .cgSessionEventTap) }
+                      }
+                  })
     }
 
     /// `now` dá o tempo em ms na mesma base dos quadros do relógio (os testes passam o tempo do relógio falso).
     init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
          clock: FrameClockProtocol, emitter: ScrollEmitter, now: @escaping () -> Double,
          naturalScrolling: @escaping () -> Bool = { false },
-         targetApp: @escaping (CGEvent) -> String? = { _ in nil }) {
+         targetApp: @escaping (CGEvent) -> String? = { _ in nil },
+         frontmostApp: @escaping () -> String? = { nil },
+         postSwipe: @escaping (SwipeSide, ((CGEvent) -> Void)?) -> Void = { _, _ in }) {
         self.naturalScrolling = naturalScrolling
+        self.frontmostApp = frontmostApp
+        self.postSwipe = postSwipe
         self.targetApp = targetApp
         self.settings = settings
         self.deviceForEvent = deviceForEvent
@@ -80,10 +97,36 @@ public final class ScrollEngine {
             // Regra do clique: com gesto aberto ou animação viva, para tudo e fecha o gesto antes de o clique seguir.
             // Sem gesto aberto, interrupt() não emite nada; só os animadores e o relógio param.
             if sequencer.gestureOpen || animating { endGesture(via: postAhead) }
+            if event.type == .otherMouseDown { return backForward(event, isDown: true, postAhead: postAhead) }
             return event
+        case .otherMouseUp:
+            return backForward(event, isDown: false, postAhead: postAhead)
         case .scrollWheel:
             return handleScroll(event)
         default:
+            return event
+        }
+    }
+
+    /// Botões laterais: nos apps que só entendem o gesto do trackpad, o botão vira o gesto de deslizar.
+    private func backForward(_ event: CGEvent, isDown: Bool, postAhead: ((CGEvent) -> Void)?) -> CGEvent? {
+        let button = event.getIntegerValueField(.mouseEventButtonNumber)
+        if !isDown {
+            return swallowedButtons.remove(button) != nil ? nil : event
+        }
+        let app = settings()
+        let device = deviceForEvent().map { app.settings(for: $0) } ?? app.newDeviceDefaults
+        let action = BackForward.decide(button: Int(button), isDown: true, frontmostBundleID: frontmostApp(),
+                                        enabled: device.universalBackForward && !app.paused)
+        switch action {
+        case .swipe(let side):
+            swallowedButtons.insert(button)
+            postSwipe(side, postAhead)
+            return nil
+        case .swallow:
+            swallowedButtons.insert(button)
+            return nil
+        case .passThrough:
             return event
         }
     }

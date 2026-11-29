@@ -157,6 +157,11 @@ final class SettingsModel {
                 set: { v in self.edit { $0.pointer[keyPath: path] = v } })
     }
 
+    var backForward: Binding<Bool> {
+        Binding(get: { self.device.universalBackForward },
+                set: { v in self.edit { $0.universalBackForward = v } })
+    }
+
     func apply(_ style: ScrollStyle) { edit { style.apply(to: &$0.scroll) } }
 
     func reset(_ section: SettingsSection) { app.store.reset(section, for: selection) }
