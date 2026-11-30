@@ -1,6 +1,41 @@
 'use strict';
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const reduzido = matchMedia('(prefers-reduced-motion: reduce)');
+/* Idioma: o HTML é em português; o inglês vem de en.js, pela frase. */
+let idioma = 'pt';
+try {
+  const pedido = new URLSearchParams(location.search).get('lang') || localStorage.getItem('idioma');
+  idioma = pedido ? (pedido.startsWith('en') ? 'en' : 'pt') : (navigator.language || 'pt').startsWith('pt') ? 'pt' : 'en';
+} catch { /* sem armazenamento: fica em português */ }
+const T = s => idioma === 'en' ? (window.EN?.[s] ?? s) : s;
+const limpa = s => s.replace(/\s+/g, ' ').trim();
+const aoTrocar = [];
+const fixos = [], atributos = [];
+const EN0 = window.EN || {}, chaveDe = new Map(Object.keys(EN0).map(k => [limpa(k), k]));
+$$('body *').forEach(e => {
+  if (e.closest('svg, pre, script, .idiomas')) return;
+  const k = chaveDe.get(limpa(e.innerHTML).replace(/&amp;/g, '&'));
+  if (k && !fixos.some(f => f[0].contains(e))) fixos.push([e, k]);
+  else [...e.childNodes].forEach(n => { if (n.nodeType === 3) { const c = chaveDe.get(limpa(n.data)); if (c && !fixos.some(f => f[0].contains(e))) fixos.push([n, c]); } });
+});
+$$('[aria-label], [alt]').forEach(e => ['aria-label', 'alt'].forEach(a => { const v = e.getAttribute(a); if (v && EN0[v]) atributos.push([e, a, v]); }));
+const TITULO = document.title, META = $('meta[name=description]'), DESCR = META.content;
+function aplica() {
+  document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR';
+  document.title = T(TITULO); META.content = T(DESCR);
+  fixos.forEach(([n, k]) => { if (n.nodeType === 3) n.data = T(k); else if (n.matches('[data-revela]')) { n.dataset.frase = T(k); n.textContent = T(k); } else n.innerHTML = T(k); });
+  atributos.forEach(([e, a, v]) => e.setAttribute(a, T(v)));
+  $$('[data-idioma]').forEach(b => b.setAttribute('aria-pressed', b.dataset.idioma === idioma));
+  aoTrocar.forEach(f => f());
+}
+if (idioma === 'en') aplica();
+$$('[data-idioma]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.idioma === idioma) return;
+  idioma = b.dataset.idioma;
+  try { localStorage.setItem('idioma', idioma); const u = new URL(location); u.searchParams.delete('lang'); history.replaceState(null, '', u); } catch { /* segue sem guardar */ }
+  if (document.startViewTransition && !reduzido.matches) document.startViewTransition(aplica); else aplica();
+}));
+
 const aoVer = (el, f, t = .4) => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); f(); } }, { threshold: t }); io.observe(el); };
 const LH = 34, PASSO = LH * 3;
 
@@ -56,15 +91,17 @@ class Lista {
       const l = document.createElement('div'); l.className = 'linha';
       const n = document.createElement('i'), t = document.createElement('span'); l.append(n, t); this.trilho.append(l); return { l, n, t };
     });
-    el.append(this.trilho); this.mostra(0);
+    el.append(this.trilho); this.px = 0; this.mostra(0);
+    aoTrocar.push(() => { this.primeiro = null; this.mostra(this.px); });
   }
   mostra(px) {
+    this.px = px;
     const i0 = Math.floor(px / LH);
     if (i0 !== this.primeiro) {
       this.primeiro = i0;
       this.linhas.forEach((x, k) => {
         const i = i0 + k, n = ((i % 900) + 900) % 900, tx = this.texto(n);
-        x.n.textContent = n + 1; x.t.textContent = tx[0]; x.l.classList.toggle('forte', !!tx[1]);
+        x.n.textContent = n + 1; x.t.textContent = T(tx[0]); x.l.classList.toggle('forte', !!tx[1]);
       });
     }
     this.trilho.style.transform = `translateY(${-(px - i0 * LH)}px)`;
@@ -72,7 +109,7 @@ class Lista {
 }
 
 /* 1. Palco: a mesma roda move as duas janelas. */
-const FRASES = [['A roda do mouse', 1], ['Cada giro tem um clique'], ['que o seu dedo sente.'], ['A página deveria andar'], ['sempre o mesmo tanto,'], ['sem pular e sem fugir.'], ['Ler fica mais fácil', 1], ['quando o olho segue'], ['a linha que está lendo.'], ['Um salto seco faz você'], ['procurar a linha de novo.'], ['Devagar ou rápido', 1], ['Três giros calmos'], ['ou três giros com pressa'], ['levam ao mesmo lugar.']];
+const FRASES = [['O scroll do mouse', 1], ['Cada giro tem um clique'], ['que o seu dedo sente.'], ['A página deveria andar'], ['sempre o mesmo tanto,'], ['sem pular e sem fugir.'], ['Ler fica mais fácil', 1], ['quando o olho segue'], ['a linha que está lendo.'], ['Um salto seco faz você'], ['procurar a linha de novo.'], ['Devagar ou rápido', 1], ['Três giros calmos'], ['ou três giros com pressa'], ['levam ao mesmo lugar.']];
 const palco = $('#palco');
 (() => {
   const listas = $$('.texto', palco).map(el => new Lista(el, 6, n => FRASES[n % FRASES.length]));
@@ -122,7 +159,9 @@ const palco = $('#palco');
   const ROTEIRO = [[900, 1], [1100, 1], [1100, 1], [2000, 1], [130, 1], [80, 1], [80, 1], [2600, -1], [700, -1], [700, -1], [1500, -1], [80, -1], [80, -1], [80, -1]];
   let ri = 0, timer = 0, pausado = false;
   const pausar = $('#pausar');
-  const pausa = on => { pausado = on; pausar.textContent = on ? 'Continuar' : 'Pausar'; agenda(); };
+  let ligado = false;
+  const pausa = on => { pausado = on; pausar.textContent = T(on ? 'Continuar' : 'Pausar'); agenda(); };
+  aoTrocar.push(() => { pausar.textContent = T(pausado ? 'Continuar' : 'Pausar'); modo(ligado); });
   pausar.addEventListener('click', () => pausa(!pausado));
   if (reduzido.matches) pausar.hidden = true;
   function agenda() {
@@ -141,8 +180,8 @@ const palco = $('#palco');
   $$('.girar').forEach(b => b.addEventListener('click', () => manual(+b.dataset.dir)));
   /* Roda de verdade: só depois do botão, para nunca prender a rolagem da página. */
   const testar = $('#testar');
-  const modo = on => { palco.classList.toggle('ativo', on); testar.setAttribute('aria-pressed', on); testar.textContent = on ? 'Role sobre as janelas (Esc sai)' : 'Testar com a minha roda'; };
-  let ligado = false, entrou = false, ac = 0, ultEv = 0;
+  const modo = on => { palco.classList.toggle('ativo', on); testar.setAttribute('aria-pressed', on); testar.textContent = T(on ? 'Deslize sobre as janelas (Esc sai)' : 'Testar com o meu mouse'); };
+  let entrou = false, ac = 0, ultEv = 0;
   testar.addEventListener('click', () => { ligado = !ligado; entrou = false; modo(ligado); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && ligado) { ligado = false; modo(false); } });
   palco.addEventListener('pointerenter', () => { entrou = true; });
@@ -157,12 +196,12 @@ const palco = $('#palco');
   }, { passive: false });
 })();
 
-/* 2. Conversa: rola, clica, e só uma das duas volta. */
+/* 2. Conversa: desliza, clica, e só uma das duas volta. */
 (() => {
   const MSGS = [['Bom dia!'], ['Chegou a planta nova?', 1], ['Chegou hoje cedo.'], ['Manda a foto', 1], ['Está na sala.'], ['Ficou bonita perto da janela', 1], ['Pega sol de manhã.'], ['Precisa de água todo dia?', 1], ['Só duas vezes por semana.'], ['Combinado', 1], ['O endereço é o mesmo?'], ['É sim, pode vir', 1], ['Levo o bolo.'], ['Perfeito!', 1]];
   const ALVO = 8, DESLOC = 372, casos = $$('.conversa').map(el => {
     const m = $('.mensagens', el);
-    MSGS.forEach(([t, eu]) => { const d = document.createElement('div'); d.className = 'msg' + (eu ? ' eu' : ''); d.textContent = t; m.append(d); });
+    MSGS.forEach(([t, eu]) => { const d = document.createElement('div'); d.className = 'msg' + (eu ? ' eu' : ''); d.textContent = T(t); aoTrocar.push(() => { d.textContent = T(t); }); m.append(d); });
     return { el, m, p: $('.ponteiro', el), v: $('.veredito', el), alvo: m.children[ALVO], volta: el.dataset.caso === 'volta' };
   });
   let rodada = 0;
@@ -238,7 +277,7 @@ const palco = $('#palco');
       if (d) { e.preventDefault(); escolhe((i + d + abas.length) % abas.length, true); }
     });
   });
-  new ResizeObserver(mede).observe(abas[0]);
+  new ResizeObserver(mede).observe(abas[0]); aoTrocar.push(mede);
   document.fonts?.ready.then(mede); mede();
 })();
 
@@ -271,7 +310,7 @@ const palco = $('#palco');
 (() => {
   const dados = [['Início', 'exemplo.com', [92, 80, 88, 60]], ['Receitas', 'exemplo.com/receitas', [70, 95, 84, 90]], ['Pão de casa', 'exemplo.com/receitas/pao', [88, 64, 92, 76]]];
   const cx = $('.paginas'), end = $('.endereco'), setas = $$('.nav-topo svg');
-  const pags = dados.map(([n, , ls], i) => { const d = document.createElement('div'); d.className = 'pagina'; d.dataset.p = i; const b = document.createElement('b'); b.textContent = n; d.append(b); ls.forEach(w => { const u = document.createElement('u'); u.style.width = w + '%'; d.append(u); }); cx.append(d); return d; });
+  const pags = dados.map(([n, , ls], i) => { const d = document.createElement('div'); d.className = 'pagina'; d.dataset.p = i; const b = document.createElement('b'); b.textContent = T(n); aoTrocar.push(() => { b.textContent = T(n); }); d.append(b); ls.forEach(w => { const u = document.createElement('u'); u.style.width = w + '%'; d.append(u); }); cx.append(d); return d; });
   let i = 1, dir = 1, tempo = 0;
   const pinta = () => {
     pags.forEach((p, k) => { p.style.transform = k === i ? 'none' : k < i ? 'translateX(-28%)' : 'translateX(101%)'; p.style.filter = k < i ? 'brightness(.9)' : 'none'; });
@@ -305,14 +344,16 @@ const palco = $('#palco');
 
 /* 8. Página: títulos, barra, medidor, passos. */
 (() => {
-  $$('[data-revela]').forEach(h => {
+  const divide = h => {
     const ps = h.textContent.split(' '); h.setAttribute('aria-label', h.textContent); h.textContent = '';
     ps.forEach((t, i) => {
       const p = document.createElement('span'), s = document.createElement('span');
       p.className = 'p'; p.setAttribute('aria-hidden', 'true'); s.textContent = t; s.style.setProperty('--a', Math.round(70 * i ** .85) + 'ms');
       p.append(s); h.append(p, i < ps.length - 1 ? ' ' : '');
     });
-  });
+  };
+  const titulos = $$('[data-revela]'); titulos.forEach(divide);
+  aoTrocar.push(() => titulos.forEach(divide));
   $$('[data-linhas] > div').forEach((d, i) => d.style.setProperty('--a', 120 + 110 * i + 'ms'));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
   $$('.cena').forEach(c => io.observe(c));

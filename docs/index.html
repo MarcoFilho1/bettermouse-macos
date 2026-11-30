@@ -18,6 +18,7 @@
 <link rel="preload" href="site/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site/style.css">
 <script>document.documentElement.classList.add("js")</script>
+<script src="site/en.js" defer></script>
 <script src="site/main.js" defer></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
     <a href="#recursos">Recursos</a>
     <a href="#instalar">Instalar</a>
     <a href="#perguntas">Perguntas</a>
+    <span class="idiomas" role="group" aria-label="Idioma"><button type="button" lang="pt-BR" data-idioma="pt" aria-pressed="true" aria-label="Português">PT</button><button type="button" lang="en" data-idioma="en" aria-pressed="false" aria-label="English">EN</button></span>
     <a class="nav-baixar" href="#baixar-agora">Baixar</a>
   </nav>
 </header>
@@ -54,7 +56,7 @@
 </section>
 
 <section class="cena comparar" id="comparar">
-  <h2 data-revela>A mesma roda, duas rolagens.</h2>
+  <h2 data-revela>O mesmo giro, dois resultados.</h2>
   <div class="palco" id="palco" tabindex="-1">
     <figure class="janela" data-lado="mac">
       <figcaption><b>Sem o BetterMouse</b></figcaption>
@@ -62,9 +64,9 @@
       <canvas class="rastro" aria-hidden="true"></canvas>
     </figure>
     <div class="roda-coluna">
-      <button class="girar" type="button" data-dir="-1" aria-label="Girar a roda para cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="girar" type="button" data-dir="-1" aria-label="Girar o scroll para cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="mouse" aria-hidden="true"><div class="roda"><div class="dentes" id="dentes"></div></div></div>
-      <button class="girar" type="button" data-dir="1" aria-label="Girar a roda para baixo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="girar" type="button" data-dir="1" aria-label="Girar o scroll para baixo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <figure class="janela" data-lado="better">
       <figcaption><b>Com o BetterMouse</b></figcaption>
@@ -73,14 +75,14 @@
     </figure>
   </div>
   <div class="controles">
-    <button class="secundario" type="button" id="testar" aria-pressed="false">Testar com a minha roda</button>
+    <button class="secundario" type="button" id="testar" aria-pressed="false">Testar com o meu mouse</button>
     <button class="secundario leve" type="button" id="pausar">Pausar</button>
     <p class="miudo">Simulação no navegador.</p>
   </div>
 </section>
 
 <section class="cena estilos-cena" id="recursos">
-  <div class="titulo"><h2 data-revela>Escolha como ela para.</h2><p>Quatro estilos. Três giros da roda em cada um.</p></div>
+  <div class="titulo"><h2 data-revela>Escolha como ela para.</h2><p>Quatro estilos. Três giros do scroll em cada um.</p></div>
   <div class="pistas" id="pistas">
     <button type="button" class="pista" data-estilo="smooth"><b>Suave</b><span class="trilha"><i></i></span><span class="nota">começa rápido, para devagar</span></button>
     <button type="button" class="pista" data-estilo="extra"><b>Bem suave</b><span class="trilha"><i></i></span><span class="nota">desliza por mais tempo</span></button>
@@ -91,9 +93,9 @@
 </section>
 
 <section class="cena clique">
-  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de rolagem, clicar logo depois de rolar faz a conversa voltar. Aqui, não.</p></div>
-  <ol class="etapas" id="etapas" aria-hidden="true"><li>Role</li><li>Clique</li><li>Veja</li></ol>
-  <div class="conversas" id="conversas" role="img" aria-label="Comparação: com o defeito, o clique depois de rolar faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
+  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de rolagem, clicar logo depois de deslizar faz a conversa voltar. Aqui, não.</p></div>
+  <ol class="etapas" id="etapas" aria-hidden="true"><li>Deslize</li><li>Clique</li><li>Veja</li></ol>
+  <div class="conversas" id="conversas" role="img" aria-label="Comparação: com o defeito, o clique depois de deslizar faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
     <div class="conversa" data-caso="volta"><div class="conversa-nome">Com o defeito</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa voltou. O clique se perdeu.</div></div>
     <div class="conversa" data-caso="fica"><div class="conversa-nome">Com o BetterMouse</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa ficou. O clique valeu.</div></div>
   </div>
@@ -158,7 +160,7 @@
     <li><h3>Mova o app para Aplicativos</h3><p>Abra o <b>BetterMouse.zip</b>, arraste o BetterMouse para a pasta Aplicativos e abra o app.</p></li>
     <li><h3>Libere a primeira abertura</h3><p>O macOS bloqueia o app, porque ele não tem a verificação paga da Apple. Feche o aviso. Em <b>Ajustes do Sistema › Privacidade e Segurança</b>, clique em <b>Abrir Mesmo Assim</b> e confirme com a sua senha.</p></li>
     <li><h3>Dê a permissão de Acessibilidade</h3><p>Na janela do BetterMouse, clique em <b>Abrir Ajustes do Sistema…</b> e ligue o BetterMouse na lista.</p></li>
-    <li><h3>Role</h3><p>O app começa a funcionar sozinho. O ícone de setas fica na barra de menus.</p></li>
+    <li><h3>Pronto</h3><p>O app começa a funcionar sozinho. O ícone de setas fica na barra de menus.</p></li>
   </ol>
 </section>
 
@@ -167,20 +169,20 @@
   <div class="lista">
     <details><summary>Por que o macOS bloqueia o app na primeira vez?</summary><p>A verificação da Apple (notarização) exige uma conta paga de desenvolvedor, e o BetterMouse não tem essa conta. O código é aberto: você pode ler tudo e compilar o app você mesmo.</p></details>
     <details><summary>O trackpad ou o Magic Mouse mudam?</summary><p>Não. A rolagem deles já é suave, e o BetterMouse não mexe nela.</p></details>
-    <details><summary>Por que ele pede a permissão de Acessibilidade?</summary><p>O macOS só deixa um app mudar a rolagem com essa permissão. O BetterMouse recebe só os eventos da roda e dos botões do mouse.</p></details>
-    <details><summary>Posso usar junto com outro app de rolagem?</summary><p>Não é recomendado. Dois apps mudam o mesmo giro da roda, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
-    <details><summary>Funciona em jogos, máquinas virtuais e telas remotas?</summary><p>Pode rolar demais nos programas que leem a roda por linhas. Se isso acontecer, clique no ícone de setas e escolha <b>Pausar</b>.</p></details>
+    <details><summary>Por que ele pede a permissão de Acessibilidade?</summary><p>O macOS só deixa um app mudar a rolagem com essa permissão. O BetterMouse recebe só os eventos do scroll e dos botões do mouse.</p></details>
+    <details><summary>Posso usar junto com outro app de rolagem?</summary><p>Não é recomendado. Dois apps mudam o mesmo giro do scroll, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
+    <details><summary>Funciona em jogos, máquinas virtuais e telas remotas?</summary><p>A página pode andar demais nos programas que leem o scroll por linhas. Se isso acontecer, clique no ícone de setas e escolha <b>Pausar</b>.</p></details>
     <details><summary>Como desinstalo?</summary><p>Desligue <b>Abrir ao ligar o Mac</b>, se você ligou essa opção. Clique no ícone de setas e escolha <b>Sair</b>. Apague o BetterMouse da pasta Aplicativos e remova-o da lista de Acessibilidade.</p></details>
     <details><summary>Como compilo o app?</summary><p>Instale as Command Line Tools e execute no Terminal:</p><pre><code>git clone https://github.com/MarcoFilho1/bettermouse-macos.git
 cd bettermouse-macos
 scripts/build-app.sh
 open build/BetterMouse.app</code></pre></details>
-    <details lang="en"><summary>Is there an English version?</summary><p>The interface is in Brazilian Portuguese only. The <a href="https://github.com/MarcoFilho1/bettermouse-macos#english">README has a short English section</a>.</p></details>
+    <details><summary>Em que idioma fica o app?</summary><p>A interface do app está em português do Brasil. Este site e o README também têm uma versão em inglês.</p></details>
   </div>
 </section>
 <section class="cena final" id="baixar-agora">
   <div class="roda-final" aria-hidden="true"><div class="dentes"></div></div>
-  <h2 data-revela>Role e sinta.</h2>
+  <h2 data-revela>Sinta a diferença.</h2>
   <a class="botao" href="https://github.com/MarcoFilho1/bettermouse-macos/releases/latest/download/BetterMouse.zip"><svg aria-hidden="true"><use href="#baixar"/></svg>Baixar para macOS</a>
   <p class="miudo">Gratuito. macOS 14 ou mais novo, Apple Silicon e Intel. <a href="https://github.com/MarcoFilho1/bettermouse-macos/releases">Todas as versões</a></p>
 </section>

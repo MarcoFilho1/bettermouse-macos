@@ -47,6 +47,11 @@ nav a[aria-current]{background-size:100% 2px!important}
 .nav-baixar{background:var(--tinta);color:#fff;padding:.45rem 1rem;border-radius:11px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out),visibility 0s 200ms}
 .barra.solta .nav-baixar{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 
+.idiomas{display:flex;background:rgb(6 38 28/.1);border-radius:10px;padding:3px}
+.idiomas button{border:0;background:none;border-radius:8px;padding:.25rem .55rem;font-weight:600;font-size:.875rem;cursor:pointer;transition:background-color 180ms ease,color 180ms ease}
+.idiomas button[aria-pressed=true]{background:var(--tinta);color:#fff}
+::view-transition-old(root),::view-transition-new(root){animation-duration:220ms}
+
 /* roda: a mesma peça em quatro lugares */
 .roda,.medidor,.roda-final{border-radius:99px;overflow:hidden;position:relative;background:var(--verde)}
 .roda::after,.medidor::after,.roda-final::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(rgb(6 38 28/.8),transparent 34% 66%,rgb(6 38 28/.8))}
@@ -290,6 +295,7 @@ footer p{margin:0;max-width:62ch}
 }
 @media (max-width:640px){
   nav a:not(.nav-baixar){display:none}
+  .idiomas button{padding:.55rem .6rem}
   .palco{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
   .roda-coluna{grid-column:1/-1;grid-row:2;flex-direction:row;justify-content:center;gap:1.5rem}
   .mouse{width:54px;border-radius:28px 28px 32px 32px;padding-top:12px}.mouse .roda{min-height:0;height:36px;width:16px}
