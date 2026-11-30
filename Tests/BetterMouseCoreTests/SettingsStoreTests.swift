@@ -265,3 +265,8 @@ private func seeded(_ d: UserDefaults = freshSuite()) -> SettingsStore {
         #expect(a.settings.devices[k]!.scroll == .keyboardDefault)
     }
 }
+
+@Test func comboReceiverIsAMouse() {
+    #expect(!DeviceSettings.looksLikeKeyboard("USB Keyboard & Mouse Receiver"))
+    #expect(DeviceSettings.looksLikeKeyboard("Wireless Keyboard"))
+}

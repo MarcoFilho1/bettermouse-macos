@@ -43,7 +43,6 @@ final class Rig {
     var target: String?
     var resolves = 0
     /// App da frente que o cache falso devolve, e os gestos de voltar/avançar postados.
-    var front: String?
     var swipes: [SwipeSide] = []
 
     static func record(_ e: CGEvent, into list: inout [Posted]) {
@@ -70,7 +69,6 @@ final class Rig {
                             clock: clock, emitter: emitter, now: { [unowned self] in self.clock.time },
                             naturalScrolling: { [unowned self] in self.natural },
                             targetApp: { [unowned self] _ in self.resolves += 1; return self.target },
-                            frontmostApp: { [unowned self] in self.front },
                             postSwipe: { [unowned self] side, _ in self.swipes.append(side) })
     }()
 
@@ -438,7 +436,7 @@ final class Rig {
 
     @Test func backInSafariBecomesSwipeAndSwallowsBothEvents() {
         let rig = Rig()
-        rig.front = "com.apple.Safari"
+        rig.target = "com.apple.Safari"
         #expect(rig.handleInTap(Self.button(3, down: true)) == nil)
         #expect(rig.handleInTap(Self.button(3, down: false)) == nil)
         #expect(rig.swipes == [.left])
@@ -446,7 +444,7 @@ final class Rig {
 
     @Test func forwardInChromeKeepsTheButton() {
         let rig = Rig()
-        rig.front = "com.google.Chrome"
+        rig.target = "com.google.Chrome"
         #expect(rig.handleInTap(Self.button(4, down: true)) != nil)
         #expect(rig.handleInTap(Self.button(4, down: false)) != nil)
         #expect(rig.swipes.isEmpty)
@@ -455,15 +453,15 @@ final class Rig {
     @Test func upAfterAppSwitchFollowsItsDown() {
         // down no Chrome (botão segue), troca para o Finder antes de soltar: o up também segue.
         let rig = Rig()
-        rig.front = "com.google.Chrome"
+        rig.target = "com.google.Chrome"
         #expect(rig.handleInTap(Self.button(3, down: true)) != nil)
-        rig.front = "com.apple.finder"
+        rig.target = "com.apple.finder"
         #expect(rig.handleInTap(Self.button(3, down: false)) != nil)
     }
 
     @Test func backForwardOffOrPausedKeepsTheButton() {
         let rig = Rig()
-        rig.front = "com.apple.Safari"
+        rig.target = "com.apple.Safari"
         rig.settings.newDeviceDefaults.universalBackForward = false
         #expect(rig.handleInTap(Self.button(3, down: true)) != nil)
         rig.settings.newDeviceDefaults.universalBackForward = true
@@ -474,11 +472,57 @@ final class Rig {
 
     @Test func sideButtonStillEndsOpenScrollGesture() {
         let rig = Rig()
-        rig.front = "com.apple.Safari"
+        rig.target = "com.apple.Safari"
         _ = rig.handleInTap(Rig.wheel())
         rig.clock.tick(16)
         _ = rig.handleInTap(Self.button(3, down: true))
         #expect(rig.ahead.last?.phase == .ended)
         #expect(rig.swipes == [.left])
+    }
+
+    @Test func noAnimationDeliversTheChosenDistanceAtOnce() {
+        let rig = Rig()
+        rig.settings.newDeviceDefaults.scroll.animated = false
+        rig.settings.newDeviceDefaults.scroll.linesPerStep = 6
+        #expect(rig.engine.handle(Rig.wheel()) == nil)
+        rig.clock.tick(8)
+        #expect(abs(rig.sumY + rig.pixelsPerStep.rounded(.towardZero)) <= 1)
+        rig.clock.tick(900)
+        #expect(rig.out.last?.phase == .ended)
+    }
+
+    /// Passar o cursor para outro app no meio da cauda fecha o gesto no primeiro app.
+    @Test func changingAppMidGestureEndsIt() {
+        let rig = Rig()
+        rig.target = "com.apple.Safari"
+        _ = rig.engine.handle(Rig.wheel(at: CGPoint(x: 10, y: 10)))
+        rig.clock.tick(60)
+        rig.target = "com.google.Chrome"
+        _ = rig.engine.handle(Rig.wheel(at: CGPoint(x: 500, y: 10)))
+        #expect(rig.out.last?.phase == .ended)
+        rig.clock.tick(900)
+        #expect(rig.out.filter { $0.phase == .began }.count == 2)
+    }
+
+    /// `up` perdido com o tap parado: o próximo aperto, em outro app, não perde o `up`.
+    @Test func lostUpDoesNotEatTheNextOne() {
+        let rig = Rig()
+        func side(_ t: CGEventType) -> CGEvent {
+            let e = Rig.mouse(t); e.setIntegerValueField(.mouseEventButtonNumber, value: 3); return e
+        }
+        rig.target = "com.apple.Safari"
+        #expect(rig.engine.handle(side(.otherMouseDown)) == nil)
+        rig.target = "com.google.Chrome"
+        #expect(rig.engine.handle(side(.otherMouseDown)) != nil)
+        #expect(rig.engine.handle(side(.otherMouseUp)) != nil)
+    }
+
+    /// Passos menores que uma linha, um por gesto, somam no Terminal em vez de se perder.
+    @Test func slowShortStepsAddUpInTerminal() {
+        let rig = Rig()
+        rig.target = "com.apple.Terminal"
+        rig.settings.newDeviceDefaults.scroll.linesPerStep = 0.5
+        for _ in 0..<5 { _ = rig.engine.handle(Rig.wheel()); rig.clock.tick(1500) }
+        #expect(rig.sumY < -60)
     }
 }

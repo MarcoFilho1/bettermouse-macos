@@ -89,8 +89,8 @@ Clique no ícone de setas na barra de menus:
 ## Privacidade e desempenho
 
 - **Sem rede**: o app não faz nenhuma conexão. Ele não coleta nenhum dado.
-- **Só mouse**: o app recebe só os eventos da roda e dos botões do mouse. Ele não recebe as teclas que você digita.
-- **Leve**: cerca de 15 MB de memória e 0% de CPU em repouso. A animação só roda enquanto a página rola.
+- **Só mouse**: o app recebe só os eventos da roda e dos botões do mouse. Ele não pede ao macOS as teclas que você digita, nem em teclados que também têm um mouse.
+- **Leve**: cerca de 20 MB de memória e 0% de CPU em repouso. A animação só roda enquanto a página rola.
 - **Reversível**: ao sair, pausar ou fechar com `kill`, o app devolve a velocidade original do cursor. Se o app parar de repente, ele guarda a velocidade original e a devolve na próxima vez que você sair ou pausar. Desconectar o mouse ou reiniciar o Mac também devolve o padrão do macOS.
 
 ## Desinstalar
@@ -135,6 +135,7 @@ open build/BetterMouse.app
 
 - O app não tem a notarização da Apple. Veja [Instalar](#instalar).
 - A interface está só em português.
+- Jogos, máquinas virtuais e telas remotas que leem a roda por linhas podem rolar demais. Use **Pausar** nesses casos.
 - O trackpad e o Magic Mouse não mudam. A rolagem deles já é suave.
 
 ## Créditos e licença
@@ -153,7 +154,7 @@ O nome BetterMouse não tem relação com outros produtos de nome parecido.
 
 ## English
 
-**BetterMouse** brings Windows-style wheel scrolling to the Mac. Scrolling is smooth, with the same distance in every app, Terminal included. A click right after scrolling never gets lost. You can set a fixed cursor speed for each device, and the back/forward side buttons also work in Safari and Finder. It's a small menu bar app: no network, about 15 MB of memory, 0% CPU when idle. MIT licensed.
+**BetterMouse** brings Windows-style wheel scrolling to the Mac. Scrolling is smooth, with the same distance in every app, Terminal included. A click right after scrolling never gets lost. You can set a fixed cursor speed for each device, and the back/forward side buttons also work in Safari and Finder. It's a small menu bar app: no network, about 20 MB of memory, 0% CPU when idle. MIT licensed.
 
 - **Download:** get the zip from [Releases](../../releases/latest) and move the app to Applications. The app is not notarized, so the first time, open **System Settings › Privacy & Security** and click **Open Anyway**. Then turn on BetterMouse under **Accessibility**.
 - **Build:** run `scripts/build-app.sh`. It needs only the Command Line Tools (Swift 6), not Xcode.

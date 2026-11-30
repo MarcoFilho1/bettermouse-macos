@@ -103,8 +103,9 @@ private struct DevicePicker: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(current.name)
                         .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.middle)
+                        .multilineTextAlignment(.leading)
                     Text(subtitle(current))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -133,7 +134,7 @@ private struct DevicePicker: View {
     }
 
     private func subtitle(_ e: SettingsModel.DeviceEntry) -> String {
-        if e.key == nil { return "Padrão para aparelhos que ainda não apareceram" }
+        if e.key == nil { return "Padrão dos próximos" }
         return e.connected ? "Conectado" : "Desconectado"
     }
 
@@ -355,6 +356,7 @@ private struct StylePicker: View {
                 }
                 .buttonStyle(.plain)
                 .focusable()
+                .onKeyPress(keys: [.space, .return]) { _ in model.apply(style); return .handled }
                 .accessibilityLabel("\(name). \(desc)")
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }

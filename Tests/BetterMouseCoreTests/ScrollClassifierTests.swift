@@ -85,24 +85,14 @@ private func classify(_ i: ScrollInput, _ st: ScrollSettings = s) -> ScrollActio
         #expect(classify(wheel(x: 1, inverted: true, command: true)) == .flipOnly)
         #expect(classify(wheel(x: 1, inverted: false, command: true)) == .passThrough)
     }
-    @Test func horizontalAnimationOffFollowsSameFlipRule() {
-        var o = s; o.animated = false
-        #expect(classify(wheel(x: 1, inverted: true), o) == .flipOnly)
-        #expect(classify(wheel(x: 1, inverted: false), o) == .passThrough)
-    }
     @Test func zeroDeltaPassesThrough() {
         #expect(classify(wheel()) == .passThrough)
     }
-    @Test func animationOffIsFlipOnly() {
+    /// Sem animação usa a mesma distância, direção e Shift; só o movimento muda (InstantAnimator).
+    @Test func animationOffStillTakesTheStep() {
         var o = s; o.animated = false
-        #expect(classify(wheel(y: -1, inverted: true), o) == .flipOnly)
-    }
-    @Test func animationOffPassesWhenSystemAlreadyMatches() {
-        var o = s; o.animated = false
-        #expect(classify(wheel(y: -1, inverted: false), o) == .passThrough)
-        o.direction = .natural
-        #expect(classify(wheel(y: -1, inverted: true), o) == .passThrough)
-        #expect(classify(wheel(y: -1, inverted: false), o) == .flipOnly)
+        #expect(classify(wheel(y: -1), o) == .smooth(steps: 1, axis: .vertical))
+        #expect(classify(wheel(x: 1, inverted: true, command: true), o) == .flipOnly)
     }
     @Test func bothAxesWithoutShiftAreDiagonal() {
         // Teclado com cima + lado: um evento com os dois eixos.
