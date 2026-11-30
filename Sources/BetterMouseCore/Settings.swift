@@ -150,6 +150,8 @@ public struct DeviceSettings: Codable, Equatable, Sendable {
     /// Nome que indica um teclado (as teclas de rolagem chegam pela interface de mouse dele).
     public static func looksLikeKeyboard(_ name: String) -> Bool {
         let n = name.lowercased()
+        // Receptor de kit ("Keyboard & Mouse"): quem rola é o mouse.
+        if n.contains("mouse") { return false }
         return ["keyboard", "teclado", "kbd"].contains { n.contains($0) }
     }
 

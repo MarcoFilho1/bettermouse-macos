@@ -14,7 +14,7 @@ final class SettingsModel {
 
         var title: String {
             switch self {
-            case .scroll: "Rolagem"
+            case .scroll: "Scroll"
             case .lineMode: "Terminais"
             case .pointer: "Cursor"
             case .buttons: "Botões"
@@ -245,7 +245,7 @@ final class SettingsModel {
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.prompt = "Adicionar"
-        panel.message = "Escolha o app que rola por linhas inteiras (por exemplo, um terminal)."
+        panel.message = "Escolha o app que anda por linhas inteiras (por exemplo, um terminal)."
         if panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier {
             addLineApp(id)
         }

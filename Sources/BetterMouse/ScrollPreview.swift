@@ -58,6 +58,8 @@ struct ScrollPreview: View {
     @State private var start = Date.distantPast
     @State private var path: [Double] = []
     @State private var pending: DispatchWorkItem?
+    @State private var playing = false
+    @State private var stopWork: DispatchWorkItem?
 
     private static let stepTimes: [Double] = [0, 110, 220]
     private static let total = 1600.0
@@ -65,8 +67,8 @@ struct ScrollPreview: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            box(title: "Prévia: 3 passos da roda") {
-                TimelineView(.animation(paused: Date().timeIntervalSince(start) * 1000 > Self.total + 100)) { tl in
+            box(title: "Prévia: 3 passos do scroll") {
+                TimelineView(.animation(paused: !playing)) { tl in
                     Color.clear.overlay(alignment: .top) {
                         VStack(spacing: 0) {
                             ForEach(1...14, id: \.self) { SampleText.row($0) }
@@ -81,13 +83,13 @@ struct ScrollPreview: View {
                 Button("Ver de novo") { run() }.controlSize(.small)
             }
 
-            box(title: "Role aqui com o seu mouse") {
+            box(title: "Teste aqui com o seu scroll") {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(1...SampleText.count, id: \.self) { SampleText.row($0) }
                     }
                 }
-                .accessibilityLabel("Área para testar a rolagem com o mouse")
+                .accessibilityLabel("Área para testar o scroll do mouse")
             } footer: {
                 Text("Os ajustes valem na hora.").font(.caption).foregroundStyle(.secondary)
             }
@@ -130,6 +132,12 @@ struct ScrollPreview: View {
     private func run() {
         path = settings.trajectory(stepTimes: Self.stepTimes, durationMs: Self.total, stepMs: Self.stepMs)
         start = Date()
+        playing = true
+        // Sem isto o TimelineView redesenha para sempre e gasta CPU com a janela aberta.
+        stopWork?.cancel()
+        let work = DispatchWorkItem { playing = false }
+        stopWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.total / 1000 + 0.1, execute: work)
     }
 
     private func offset(at date: Date) -> Double {

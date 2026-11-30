@@ -28,8 +28,10 @@ public final class ScrollEngine {
     private var lineY = LineQuantizer(pointsPerLine: 14)
     /// Onde o cursor estava na última consulta do app alvo.
     private var resolvedAt = CGPoint(x: CGFloat.infinity, y: CGFloat.infinity)
-    /// Bundle id do app da frente (em cache, atualizado por notificação; nunca consultado por evento).
-    private let frontmostApp: () -> String?
+    /// App alvo do gesto atual (bundle id).
+    private var gestureApp: String?
+    /// App e pontos por linha do resto guardado em `lineY`.
+    private var lineApp: String?
     /// Posta o gesto de voltar/avançar. O segundo argumento é o poster do callback do tap, quando existe.
     private let postSwipe: (SwipeSide, ((CGEvent) -> Void)?) -> Void
     /// Botões laterais cujo `down` virou gesto: o `up` deles também some.
@@ -38,11 +40,9 @@ public final class ScrollEngine {
     public convenience init(settings: @escaping () -> AppSettings, deviceForEvent: @escaping () -> DeviceKey?,
                             clock: FrameClockProtocol, emitter: ScrollEmitter) {
         let natural = NaturalScrolling()
-        let front = FrontmostApp()
         self.init(settings: settings, deviceForEvent: deviceForEvent, clock: clock, emitter: emitter,
                   now: { CACurrentMediaTime() * 1000 }, naturalScrolling: { natural.isOn },
                   targetApp: { TargetApp.bundleID(at: $0.location) },
-                  frontmostApp: { front.bundleID },
                   postSwipe: { side, ahead in
                       NavigationSwipe.post(side) { e in
                           if let ahead { ahead(e) } else { e.post(tap: .cgSessionEventTap) }
@@ -55,10 +55,8 @@ public final class ScrollEngine {
          clock: FrameClockProtocol, emitter: ScrollEmitter, now: @escaping () -> Double,
          naturalScrolling: @escaping () -> Bool = { false },
          targetApp: @escaping (CGEvent) -> String? = { _ in nil },
-         frontmostApp: @escaping () -> String? = { nil },
          postSwipe: @escaping (SwipeSide, ((CGEvent) -> Void)?) -> Void = { _, _ in }) {
         self.naturalScrolling = naturalScrolling
-        self.frontmostApp = frontmostApp
         self.postSwipe = postSwipe
         self.targetApp = targetApp
         self.settings = settings
@@ -74,9 +72,9 @@ public final class ScrollEngine {
     }
 
     private struct AnimatorConfig: Equatable {
-        let curve: CurveKind, durationMs: Double, attackMs: Double, tailMs: Double
+        let animated: Bool, curve: CurveKind, durationMs: Double, attackMs: Double, tailMs: Double
         init(_ s: ScrollSettings) {
-            curve = s.curve; durationMs = s.durationMs; attackMs = s.fluidAttackMs; tailMs = s.fluidTailMs
+            animated = s.animated; curve = s.curve; durationMs = s.durationMs; attackMs = s.fluidAttackMs; tailMs = s.fluidTailMs
         }
     }
 
@@ -114,9 +112,11 @@ public final class ScrollEngine {
         if !isDown {
             return swallowedButtons.remove(button) != nil ? nil : event
         }
+        swallowedButtons.remove(button)   // um `up` perdido não pode engolir o `up` deste aperto
+        guard button == 3 || button == 4 else { return event }
         let app = settings()
         let device = deviceForEvent().map { app.settings(for: $0) } ?? app.newDeviceDefaults
-        let action = BackForward.decide(button: Int(button), isDown: true, frontmostBundleID: frontmostApp(),
+        let action = BackForward.decide(button: Int(button), isDown: true, targetBundleID: targetApp(event),
                                         enabled: device.universalBackForward && !app.paused)
         switch action {
         case .swipe(let side):
@@ -178,27 +178,32 @@ public final class ScrollEngine {
         holdMs = s.gestureHoldMs
         // Relógio parado = gesto novo: decide aqui se o app alvo usa o modo de linha.
         // Com o gesto ainda vivo (cauda + tempo de juntar passos, ~1 s), o cursor pode ter ido para outro app:
-        // se ele andou, consulta de novo; se o modo mudou, fecha o gesto e começa outro com o modo certo.
+        // se ele andou, consulta de novo; se o app mudou, fecha o gesto e começa outro com o modo certo.
         // Sem isso, rolar no Chrome e logo depois no Terminal deixava o Terminal em pixels (forte demais).
         let location = event.location
         if !clock.isRunning {
-            setLineMode(s.lineModePoints(forBundleID: targetApp(event)), at: location)
+            setTarget(targetApp(event), s, at: location)
         } else if hypot(location.x - resolvedAt.x, location.y - resolvedAt.y) > Self.reResolveDistance {
-            let points = s.lineModePoints(forBundleID: targetApp(event))
+            let id = targetApp(event)
             resolvedAt = location
-            if points != linePoints {
+            if id != gestureApp {
                 endGesture(via: nil)
-                setLineMode(points, at: location)
+                setTarget(id, s, at: location)
             }
         }
     }
 
     private static let reResolveDistance: CGFloat = 24
 
-    private func setLineMode(_ points: Double?, at location: CGPoint) {
-        linePoints = points
+    private func setTarget(_ id: String?, _ s: ScrollSettings, at location: CGPoint) {
+        gestureApp = id
+        linePoints = s.lineModePoints(forBundleID: id)
         resolvedAt = location
-        if let lp = points { lineY.reset(pointsPerLine: lp) }
+        // No mesmo app o resto de linha fica para o próximo gesto: passos curtos e lentos também somam linhas.
+        if let lp = linePoints, lineApp != id || lineY.pointsPerLine != lp {
+            lineY.reset(pointsPerLine: lp)
+            lineApp = id
+        }
     }
 
     /// Convenção de pixel do CGEvent: valor positivo move a vista para cima / para a esquerda.

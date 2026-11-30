@@ -11,6 +11,16 @@ public protocol StepAnimator {
 
 extension ScrollAnimator: StepAnimator {}
 
+/// "Sem animação": o passo inteiro sai no próximo quadro.
+public struct InstantAnimator: StepAnimator {
+    private var pending = 0.0
+    public init() {}
+    public var isActive: Bool { pending != 0 }
+    public mutating func addStep(pixels: Double, at timeMs: Double) { pending += pixels }
+    public mutating func frame(at timeMs: Double) -> Double { defer { pending = 0 }; return pending }
+    public mutating func stop() { pending = 0 }
+}
+
 /// Rolagem "fluida": dois filtros exponenciais em série seguem o destino.
 /// O primeiro (`attackMs`, curto) dá a subida rápida; o segundo (`tailMs`) dá a cauda longa,
 /// parecida com a inércia do LinearMouse. A distância total é exata: a posição converge para o destino.
@@ -84,6 +94,7 @@ public struct FluidAnimator: StepAnimator {
 public extension ScrollSettings {
     /// Animador da curva escolhida (o motor e a prévia da janela usam o mesmo).
     func makeAnimator() -> any StepAnimator {
+        guard animated else { return InstantAnimator() }
         switch curve {
         case .fluid: return FluidAnimator(attackMs: fluidAttackMs, tailMs: fluidTailMs)
         case .linear: return ScrollAnimator(curve: LinearCurve(), durationMs: durationMs)
@@ -99,10 +110,10 @@ public extension ScrollSettings {
         var pos = 0.0, t = 0.0, next = 0
         while t <= total {
             while next < stepTimes.count, stepTimes[next] <= t {
-                if animated { a.addStep(pixels: pixelsPerStep, at: stepTimes[next]) } else { pos += pixelsPerStep }
+                a.addStep(pixels: pixelsPerStep, at: stepTimes[next])
                 next += 1
             }
-            if animated { pos += a.frame(at: t) }
+            pos += a.frame(at: t)
             out.append(pos)
             t += stepMs
         }
