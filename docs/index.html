@@ -17,6 +17,7 @@
 <link rel="preload" href="site/fonts/rounded-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="site/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site/style.css">
+<script>document.documentElement.classList.add("js")</script>
 <script src="site/main.js" defer></script>
 </head>
 <body>
@@ -28,135 +29,141 @@
   <symbol id="seta" viewBox="0 0 24 24"><path d="m4 2 15.5 9.2-6.9 1.5-3.7 6.1z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 </svg>
 
-<div class="topo">
-<header class="barra">
-  <a class="marca" href="#conteudo"><svg aria-hidden="true"><use href="#glifo"/></svg>BetterMouse</a>
+<header class="barra" id="barra">
+  <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#glifo"/></svg>BetterMouse</a>
   <nav aria-label="Páginas">
-    <a href="#recursos">O que faz</a>
+    <a href="#comparar">Comparar</a>
+    <a href="#recursos">Recursos</a>
     <a href="#instalar">Instalar</a>
     <a href="#perguntas">Perguntas</a>
-    <a href="https://github.com/MarcoFilho1/bettermouse-macos">Código</a>
+    <a class="nav-baixar" href="#baixar-agora">Baixar</a>
   </nav>
 </header>
+<div class="medidor" aria-hidden="true"><div class="dentes"></div></div>
 
 <main id="conteudo">
-<section class="abertura">
+<section class="abertura" id="inicio">
   <div class="abertura-texto">
-    <h1>A rolagem do Windows, no seu Mac.</h1>
-    <div class="abertura-lado">
-      <p>Use um mouse comum com rolagem suave. Cada giro da roda anda a mesma distância, em todos os apps.</p>
+    <h1><span class="corte"><span>A rolagem</span></span> <span class="corte"><span>do Windows,</span></span> <span class="corte"><span>no seu Mac.</span></span></h1>
+    <div class="abertura-acao">
+      <p>Suave com um mouse comum. Igual em todos os apps.</p>
       <a class="botao" href="https://github.com/MarcoFilho1/bettermouse-macos/releases/latest/download/BetterMouse.zip"><svg aria-hidden="true"><use href="#baixar"/></svg>Baixar para macOS</a>
-      <p class="miudo">Gratuito. macOS 14 ou mais novo, Apple Silicon e Intel. <a href="#instalar">Veja como instalar</a></p>
     </div>
   </div>
+  <div class="mouse-grande" aria-hidden="true"><div class="corpo"><div class="risco"></div><div class="roda"><div class="dentes"></div></div></div></div>
+</section>
 
+<section class="cena comparar" id="comparar">
+  <h2 data-revela>A mesma roda, duas rolagens.</h2>
   <div class="palco" id="palco" tabindex="-1">
     <figure class="janela" data-lado="mac">
-      <figcaption><b>Sem o BetterMouse</b><span>pula, e cada giro anda diferente</span></figcaption>
+      <figcaption><b>Sem o BetterMouse</b></figcaption>
       <div class="texto" aria-hidden="true"></div>
       <canvas class="rastro" aria-hidden="true"></canvas>
     </figure>
-
     <div class="roda-coluna">
       <button class="girar" type="button" data-dir="-1" aria-label="Girar a roda para cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="mouse" aria-hidden="true"><div class="roda"><div class="roda-dentes"></div></div></div>
+      <div class="mouse" aria-hidden="true"><div class="roda"><div class="dentes" id="dentes"></div></div></div>
       <button class="girar" type="button" data-dir="1" aria-label="Girar a roda para baixo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-
     <figure class="janela" data-lado="better">
-      <figcaption><b>Com o BetterMouse</b><span>desliza, sempre 3 linhas</span></figcaption>
+      <figcaption><b>Com o BetterMouse</b></figcaption>
       <div class="texto" aria-hidden="true"></div>
       <canvas class="rastro" aria-hidden="true"></canvas>
     </figure>
   </div>
-
   <div class="controles">
-    <div class="estilos" role="radiogroup" aria-label="Estilo da rolagem na demonstração">
-      <label><input type="radio" name="estilo" value="smooth" checked><span>Suave</span></label>
-      <label><input type="radio" name="estilo" value="extra"><span>Bem suave</span></label>
-      <label><input type="radio" name="estilo" value="windows"><span>Windows</span></label>
-      <label><input type="radio" name="estilo" value="instant"><span>Sem animação</span></label>
-    </div>
-    <button class="testar" type="button" id="testar" aria-pressed="false">Testar com a minha roda</button>
-    <button class="testar" type="button" id="pausar">Pausar</button>
-    <p class="miudo">Simulação no navegador. As curvas da direita são as mesmas do app.</p>
+    <button class="secundario" type="button" id="testar" aria-pressed="false">Testar com a minha roda</button>
+    <button class="secundario leve" type="button" id="pausar">Pausar</button>
+    <p class="miudo">Simulação no navegador.</p>
   </div>
 </section>
-</div>
 
-<section class="faixa clique" id="recursos">
-  <div class="cabeca">
-    <h2>O clique vale na hora.</h2>
-    <p>Em alguns apps de rolagem, um clique logo depois de rolar leva a conversa de volta para o começo, e o clique se perde. O BetterMouse fecha a rolagem antes de cada clique. A conversa fica onde está.</p>
-    <button class="secundario" type="button" id="repetir">Ver de novo</button>
+<section class="cena estilos-cena" id="recursos">
+  <div class="titulo"><h2 data-revela>Escolha como ela para.</h2><p>Quatro estilos. Três giros da roda em cada um.</p></div>
+  <div class="pistas" id="pistas">
+    <button type="button" class="pista" data-estilo="smooth"><b>Suave</b><span class="trilha"><i></i></span><span class="nota">começa rápido, para devagar</span></button>
+    <button type="button" class="pista" data-estilo="extra"><b>Bem suave</b><span class="trilha"><i></i></span><span class="nota">desliza por mais tempo</span></button>
+    <button type="button" class="pista" data-estilo="windows"><b>Windows</b><span class="trilha"><i></i></span><span class="nota">para logo, sem deslizar</span></button>
+    <button type="button" class="pista" data-estilo="instant"><b>Sem animação</b><span class="trilha"><i></i></span><span class="nota">pula na hora</span></button>
   </div>
-  <div class="conversas" id="conversas" role="img" aria-label="Comparação: sem o BetterMouse, o clique depois de rolar faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
+  <button class="secundario" type="button" id="correr">Ver de novo</button>
+</section>
+
+<section class="cena clique">
+  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de rolagem, clicar logo depois de rolar faz a conversa voltar. Aqui, não.</p></div>
+  <ol class="etapas" id="etapas" aria-hidden="true"><li>Role</li><li>Clique</li><li>Veja</li></ol>
+  <div class="conversas" id="conversas" role="img" aria-label="Comparação: com o defeito, o clique depois de rolar faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
     <div class="conversa" data-caso="volta"><div class="conversa-nome">Com o defeito</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa voltou. O clique se perdeu.</div></div>
     <div class="conversa" data-caso="fica"><div class="conversa-nome">Com o BetterMouse</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa ficou. O clique valeu.</div></div>
   </div>
+  <button class="secundario" type="button" id="repetir">Ver de novo</button>
 </section>
 
-<section class="faixa iguais">
-  <div class="cabeca">
-    <h2>Três linhas são três linhas.</h2>
-    <p>No navegador, no Finder ou no Terminal, um passo da roda anda as mesmas linhas. O Terminal rola por linha inteira, e o app respeita isso.</p>
-    <button class="secundario" type="button" id="passo">Girar um passo</button>
-  </div>
-  <div class="apps" aria-hidden="true">
+<section class="cena iguais">
+  <div class="titulo"><h2 data-revela>Três linhas são três linhas.</h2><p>No navegador, no Finder e no Terminal.</p></div>
+  <div class="apps" id="apps" aria-hidden="true">
     <div class="app" data-app="web"><div class="app-nome">Navegador</div><div class="app-tela"></div></div>
     <div class="app" data-app="arq"><div class="app-nome">Finder</div><div class="app-tela"></div></div>
     <div class="app escuro" data-app="term"><div class="app-nome">Terminal</div><div class="app-tela"></div></div>
   </div>
+  <button class="secundario" type="button" id="passo">Girar um passo</button>
 </section>
 
-<section class="faixa ajustes">
-  <div class="cabeca larga">
-    <h2>Do seu jeito, para cada aparelho.</h2>
-    <p>O mouse e um teclado com teclas de rolagem têm ajustes separados. Cada mudança vale na hora.</p>
+<section class="cena lado voltar">
+  <div class="titulo"><h2 data-revela>Voltar e avançar, também no Safari.</h2><p>Os botões laterais do mouse funcionam no Safari, no Finder e em outros apps da Apple.</p>
+    <div class="par"><button class="secundario" type="button" data-ir="-1">Voltar</button><button class="secundario" type="button" data-ir="1">Avançar</button></div></div>
+  <div class="navegador" id="navegador" aria-hidden="true"><div class="nav-topo"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg><span class="endereco"></span></div><div class="paginas"></div></div>
+</section>
+
+<section class="cena lado cursor">
+  <div class="mesa" id="mesa" aria-hidden="true">
+    <div class="mao"><span>Mão devagar</span><div class="curso"><svg class="seta-c"><use href="#seta"/></svg></div></div>
+    <div class="mao"><span>Mão rápida</span><div class="curso"><svg class="seta-c"><use href="#seta"/></svg></div></div>
   </div>
-  <div class="galeria">
-    <div class="abas" role="tablist" aria-label="Páginas dos ajustes">
-      <button role="tab" id="aba-rolagem" aria-controls="foto" aria-selected="true" data-img="rolagem"><b>Rolagem</b><span>Estilo, distância e direção. A prévia mostra o resultado.</span></button>
-      <button role="tab" id="aba-cursor" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="cursor"><b>Cursor</b><span>Velocidade fixa, com ou sem a aceleração do macOS.</span></button>
-      <button role="tab" id="aba-botoes" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="botoes"><b>Botões</b><span>Voltar e avançar também no Safari e no Finder.</span></button>
-      <button role="tab" id="aba-terminais" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="terminais"><b>Terminais</b><span>Escolha os apps que rolam por linha inteira.</span></button>
-    </div>
-    <div class="fotos" id="foto" role="tabpanel" aria-labelledby="aba-rolagem">
-      <img class="ativa" data-img="rolagem" src="site/img/rolagem.webp" width="1560" height="1200" alt="Página Rolagem dos ajustes, com quatro estilos e uma prévia">
-      <img data-img="cursor" src="site/img/cursor.webp" width="1560" height="1200" loading="lazy" alt="Página Cursor dos ajustes, com velocidade e aceleração">
-      <img data-img="botoes" src="site/img/botoes.webp" width="1560" height="1200" loading="lazy" alt="Página Botões dos ajustes, com voltar e avançar">
-      <img data-img="terminais" src="site/img/terminais.webp" width="1560" height="1200" loading="lazy" alt="Página Terminais dos ajustes, com a lista de apps">
-    </div>
+  <div class="titulo"><h2 data-revela>O cursor vai onde a sua mão vai.</h2><p>Escolha a velocidade de cada aparelho. Com a aceleração desligada, o mesmo movimento leva sempre à mesma distância.</p>
+    <button class="chave" type="button" role="switch" aria-checked="false" id="acelera"><span class="trilho-chave"><i></i></span>Aceleração do macOS</button></div>
+</section>
+
+<section class="cena ajustes">
+  <div class="titulo"><h2 data-revela>Do seu jeito, para cada aparelho.</h2></div>
+  <div class="abas" role="tablist" aria-label="Páginas dos ajustes">
+    <span class="aba-fundo" aria-hidden="true"></span>
+    <button role="tab" id="aba-rolagem" aria-controls="foto" aria-selected="true" data-img="rolagem">Rolagem</button>
+    <button role="tab" id="aba-cursor" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="cursor">Cursor</button>
+    <button role="tab" id="aba-botoes" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="botoes">Botões</button>
+    <button role="tab" id="aba-terminais" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="terminais">Terminais</button>
+  </div>
+  <div class="fotos" id="foto" role="tabpanel" aria-labelledby="aba-rolagem">
+    <img class="ativa" data-img="rolagem" src="site/img/rolagem.webp" width="1560" height="1200" alt="Página Rolagem dos ajustes, com quatro estilos e uma prévia">
+    <img data-img="cursor" src="site/img/cursor.webp" width="1560" height="1200" loading="lazy" alt="Página Cursor dos ajustes, com velocidade e aceleração">
+    <img data-img="botoes" src="site/img/botoes.webp" width="1560" height="1200" loading="lazy" alt="Página Botões dos ajustes, com voltar e avançar">
+    <img data-img="terminais" src="site/img/terminais.webp" width="1560" height="1200" loading="lazy" alt="Página Terminais dos ajustes, com a lista de apps">
   </div>
 </section>
 
-<section class="quieto">
-  <h2>Você esquece que ele está aberto.</h2>
-  <dl>
-    <div><dt>Sem rede</dt><dd>O app não faz nenhuma conexão e não coleta nenhum dado.</dd></div>
-    <div><dt>Só o mouse</dt><dd>Ele recebe a roda e os botões do mouse. Ele não pede ao macOS as teclas que você digita.</dd></div>
-    <div><dt>Leve</dt><dd>Usa cerca de 20 MB de memória e 0% de CPU em repouso.</dd></div>
-    <div><dt>Reversível</dt><dd>Ao pausar ou sair, o cursor volta à velocidade original.</dd></div>
+<section class="cena quieto">
+  <h2 data-revela>Você esquece que ele está aberto.</h2>
+  <dl data-linhas>
+    <div><dt>Sem rede</dt><dd>Nenhuma conexão. Nenhum dado coletado.</dd></div>
+    <div><dt>Só o mouse</dt><dd>Ele não pede ao macOS as teclas que você digita.</dd></div>
+    <div><dt>Leve</dt><dd>Cerca de 20 MB de memória e 0% de CPU em repouso.</dd></div>
+    <div><dt>Reversível</dt><dd>Ao pausar ou sair, o cursor volta ao original.</dd></div>
   </dl>
 </section>
 
-<section class="faixa instalar" id="instalar">
-  <div class="cabeca">
-    <h2>Como instalar</h2>
-    <p>Leva cerca de dois minutos. Você só faz isto uma vez.</p>
-    <a class="botao" href="https://github.com/MarcoFilho1/bettermouse-macos/releases/latest/download/BetterMouse.zip"><svg aria-hidden="true"><use href="#baixar"/></svg>Baixar para macOS</a>
-    <p class="miudo"><a href="https://github.com/MarcoFilho1/bettermouse-macos/releases">Todas as versões</a></p>
-  </div>
-  <ol class="passos">
-    <li><h3>Mova o app para Aplicativos</h3><p>Abra o arquivo <b>BetterMouse.zip</b>. Arraste o BetterMouse para a pasta Aplicativos e abra o app.</p></li>
-    <li><h3>Libere a primeira abertura</h3><p>O macOS bloqueia o app, porque ele não tem a verificação paga da Apple. Feche o aviso. Abra <b>Ajustes do Sistema › Privacidade e Segurança</b>. Clique em <b>Abrir Mesmo Assim</b> e confirme com a sua senha.</p></li>
-    <li><h3>Dê a permissão de Acessibilidade</h3><p>A janela do BetterMouse mostra o botão <b>Abrir Ajustes do Sistema…</b>. Clique nele e ligue o BetterMouse na lista. O app precisa disso para receber a roda e os botões.</p></li>
+<section class="cena instalar" id="instalar">
+  <div class="titulo"><h2 data-revela>Como instalar</h2><p>Leva cerca de dois minutos. Você só faz isto uma vez.</p></div>
+  <ol class="passos" id="passos">
+    <li><h3>Mova o app para Aplicativos</h3><p>Abra o <b>BetterMouse.zip</b>, arraste o BetterMouse para a pasta Aplicativos e abra o app.</p></li>
+    <li><h3>Libere a primeira abertura</h3><p>O macOS bloqueia o app, porque ele não tem a verificação paga da Apple. Feche o aviso. Em <b>Ajustes do Sistema › Privacidade e Segurança</b>, clique em <b>Abrir Mesmo Assim</b> e confirme com a sua senha.</p></li>
+    <li><h3>Dê a permissão de Acessibilidade</h3><p>Na janela do BetterMouse, clique em <b>Abrir Ajustes do Sistema…</b> e ligue o BetterMouse na lista.</p></li>
     <li><h3>Role</h3><p>O app começa a funcionar sozinho. O ícone de setas fica na barra de menus.</p></li>
   </ol>
 </section>
 
-<section class="faixa perguntas" id="perguntas">
-  <div class="cabeca"><h2>Perguntas</h2></div>
+<section class="cena perguntas" id="perguntas">
+  <div class="titulo"><h2 data-revela>Perguntas</h2></div>
   <div class="lista">
     <details><summary>Por que o macOS bloqueia o app na primeira vez?</summary><p>A verificação da Apple (notarização) exige uma conta paga de desenvolvedor, e o BetterMouse não tem essa conta. O código é aberto: você pode ler tudo e compilar o app você mesmo.</p></details>
     <details><summary>O trackpad ou o Magic Mouse mudam?</summary><p>Não. A rolagem deles já é suave, e o BetterMouse não mexe nela.</p></details>
@@ -171,10 +178,16 @@ open build/BetterMouse.app</code></pre></details>
     <details lang="en"><summary>Is there an English version?</summary><p>The interface is in Brazilian Portuguese only. The <a href="https://github.com/MarcoFilho1/bettermouse-macos#english">README has a short English section</a>.</p></details>
   </div>
 </section>
+<section class="cena final" id="baixar-agora">
+  <div class="roda-final" aria-hidden="true"><div class="dentes"></div></div>
+  <h2 data-revela>Role e sinta.</h2>
+  <a class="botao" href="https://github.com/MarcoFilho1/bettermouse-macos/releases/latest/download/BetterMouse.zip"><svg aria-hidden="true"><use href="#baixar"/></svg>Baixar para macOS</a>
+  <p class="miudo">Gratuito. macOS 14 ou mais novo, Apple Silicon e Intel. <a href="https://github.com/MarcoFilho1/bettermouse-macos/releases">Todas as versões</a></p>
+</section>
 </main>
 
 <footer>
-  <a class="marca" href="#conteudo"><svg aria-hidden="true"><use href="#glifo"/></svg>BetterMouse</a>
+  <a class="marca" href="#inicio"><svg aria-hidden="true"><use href="#glifo"/></svg>BetterMouse</a>
   <p>Licença <a href="https://github.com/MarcoFilho1/bettermouse-macos/blob/main/LICENSE">MIT</a>. Partes do código vêm do <a href="https://github.com/linearmouse/linearmouse">LinearMouse</a>; o estilo Windows segue a curva do Chromium. <a href="https://github.com/MarcoFilho1/bettermouse-macos/blob/main/THIRD_PARTY_NOTICES.md">Créditos completos</a>. O nome BetterMouse não tem relação com outros produtos de nome parecido.</p>
   <p><a href="https://github.com/MarcoFilho1/bettermouse-macos">Código no GitHub</a> · <a href="https://github.com/MarcoFilho1/bettermouse-macos/issues">Relatar um problema</a></p>
 </footer>
