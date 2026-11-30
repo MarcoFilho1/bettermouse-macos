@@ -5,7 +5,7 @@
 <h1 align="center">BetterMouse</h1>
 
 <p align="center">
-  A rolagem do Windows no seu Mac: suave, previsível e com a mesma distância em todos os apps.<br>
+  O scroll do Windows no seu Mac: suave, previsível e com a mesma distância em todos os apps.<br>
   Leve, gratuito e de código aberto.
 </p>
 
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/rolagem.png" width="720" alt="Janela de ajustes do BetterMouse, página Rolagem, com os estilos e a prévia">
+  <img src="docs/images/rolagem.png" width="720" alt="Janela de ajustes do BetterMouse, página Scroll, com os estilos e a prévia">
 </p>
 
 ---
@@ -31,16 +31,16 @@ O BetterMouse resolve isso, e só isso, sem gastar bateria.
 
 ## O que ele faz
 
-- **Rolagem suave**: cada passo do scroll desliza, com o mesmo movimento em todos os apps. Escolha entre 4 estilos: Suave, Bem suave, Windows e Sem animação.
+- **Scroll suave**: cada passo do scroll desliza, com o mesmo movimento em todos os apps. Escolha entre 4 estilos: Suave, Bem suave, Windows e Sem animação.
 - **Mesma distância em todo lugar**: um passo do scroll anda as mesmas linhas no Chrome, no Finder e também no Terminal, que anda por linhas inteiras.
-- **Clique nunca perdido**: cada clique fecha a rolagem antes de chegar ao app. A página não volta para trás e o clique vale na hora.
-- **Direção do Windows**: girar o scroll para baixo desce a página, sem mudar a rolagem natural do trackpad.
+- **Clique nunca perdido**: cada clique fecha o scroll antes de chegar ao app. A página não volta para trás e o clique vale na hora.
+- **Direção do Windows**: girar o scroll para baixo desce a página, sem mudar o scroll natural do trackpad.
 - **Cursor com velocidade fixa**: velocidade escolhida para cada aparelho, com ou sem a aceleração do macOS.
 - **Voltar e avançar em todo app**: os botões laterais do mouse também funcionam no Safari, no Finder e em outros apps da Apple.
-- **Ajustes para cada aparelho**: o mouse e um teclado com teclas de rolagem têm ajustes separados. As mudanças valem na hora, com uma prévia ao vivo.
+- **Ajustes para cada aparelho**: o mouse e um teclado com teclas de scroll têm ajustes separados. As mudanças valem na hora, com uma prévia ao vivo.
 
 <p align="center">
-  <img src="docs/images/ajuste-fino.png" width="360" alt="Ajuste fino da rolagem">
+  <img src="docs/images/ajuste-fino.png" width="360" alt="Ajuste fino do scroll">
   <img src="docs/images/terminais.png" width="360" alt="Lista de apps que andam por linha">
 </p>
 
@@ -79,7 +79,7 @@ O app começa a funcionar sozinho, sem reiniciar. O ícone de setas aparece na b
 Clique no ícone de setas na barra de menus:
 
 - **Abrir ajustes…**: escolha o aparelho no topo da barra lateral e ajuste cada página.
-  - **Rolagem**: estilo, distância de cada passo, direção e ajuste fino.
+  - **Scroll**: estilo, distância de cada passo, direção e ajuste fino.
   - **Terminais**: apps que andam por linha inteira, como o Terminal. A distância fica igual à dos outros apps.
   - **Cursor**: velocidade fixa e aceleração.
   - **Botões**: voltar e avançar nos apps da Apple.
@@ -126,7 +126,7 @@ open build/BetterMouse.app
 ### Como funciona
 
 - Um *event tap* de sessão recebe os eventos do scroll e dos botões do mouse.
-- Cada passo do scroll vira um destino. Um animador de dois filtros em série (o estilo Suave) ou a curva de rolagem do Chromium no Windows (o estilo Windows) leva a página até lá, quadro a quadro, com um `CADisplayLink` que só existe durante a animação.
+- Cada passo do scroll vira um destino. Um animador de dois filtros em série (o estilo Suave) ou a curva de scroll do Chromium no Windows (o estilo Windows) leva a página até lá, quadro a quadro, com um `CADisplayLink` que só existe durante a animação.
 - Os eventos saem com as fases de gesto (`began`, `changed`, `ended`), como os do trackpad. Todo clique envia o `ended` antes de seguir. Isso evita a página voltar e o clique perdido.
 - Nos apps da lista de terminais, o app só envia eventos de linhas inteiras, para a distância ficar igual.
 - A velocidade do cursor usa as propriedades HID do aparelho (`HIDPointerResolution` e a aceleração), com os mesmos valores do LinearMouse.
@@ -136,14 +136,14 @@ open build/BetterMouse.app
 - O app não tem a notarização da Apple. Veja [Instalar](#instalar).
 - A interface está só em português.
 - Jogos, máquinas virtuais e telas remotas que leem o scroll por linhas podem andar demais. Use **Pausar** nesses casos.
-- O trackpad e o Magic Mouse não mudam. A rolagem deles já é suave.
+- O trackpad e o Magic Mouse não mudam. O scroll deles já é suave.
 
 ## Créditos e licença
 
 O BetterMouse usa a licença [MIT](LICENSE).
 
 - Partes da emissão de eventos e do ajuste do cursor vêm do [LinearMouse](https://github.com/linearmouse/linearmouse) (MIT).
-- O estilo Windows reproduz a curva de rolagem do [Chromium](https://chromium.googlesource.com/chromium/src) (BSD-3).
+- O estilo Windows reproduz a curva de scroll do [Chromium](https://chromium.googlesource.com/chromium/src) (BSD-3).
 - As declarações de IOKit vêm do WebKit (BSD-2).
 
 Os textos completos estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

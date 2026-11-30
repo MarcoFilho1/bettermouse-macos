@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/rolagem.png" width="720" alt="BetterMouse settings window, Scrolling page, with the styles and the preview">
+  <img src="docs/images/rolagem.png" width="720" alt="BetterMouse settings window, Scroll page, with the styles and the preview">
 </p>
 
 > The app interface is in Brazilian Portuguese. This page gives the Portuguese labels where you need them.
@@ -81,7 +81,7 @@ The app starts working by itself, with no restart. The arrows icon appears in th
 Click the arrows icon in the menu bar:
 
 - **Abrir ajustes…** (Open settings): choose the device at the top of the sidebar and adjust each page.
-  - **Rolagem** (Scrolling): style, distance of each step, direction and fine tuning.
+  - **Scroll**: style, distance of each step, direction and fine tuning.
   - **Terminais** (Terminals): apps that scroll by whole lines, such as Terminal. The distance matches the other apps.
   - **Cursor**: fixed speed and acceleration.
   - **Botões** (Buttons): back and forward in Apple apps.

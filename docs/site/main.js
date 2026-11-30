@@ -181,7 +181,7 @@ const palco = $('#palco');
   /* Roda de verdade: só depois do botão, para nunca prender a rolagem da página. */
   const testar = $('#testar');
   const modo = on => { palco.classList.toggle('ativo', on); testar.setAttribute('aria-pressed', on); testar.textContent = T(on ? 'Use o scroll sobre as janelas (Esc sai)' : 'Testar com o meu scroll'); };
-  let entrou = false, ac = 0, ultEv = 0;
+  let entrou = false, sentido = 0, total = 0, dados = 0, ultEv = 0;
   testar.addEventListener('click', () => { ligado = !ligado; entrou = false; modo(ligado); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && ligado) { ligado = false; modo(false); } });
   palco.addEventListener('pointerenter', () => { entrou = true; });
@@ -190,9 +190,14 @@ const palco = $('#palco');
     if (!ligado || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
     const t = performance.now(), dir = Math.sign(e.deltaY); if (!dir) return;
-    // Pausa entre eventos = um passo da roda. Eventos seguidos = rolagem já suavizada: um passo a cada 100 px.
-    if (t - ultEv > 60 || dir !== Math.sign(ac)) { ac = dir * .01; manual(dir); } else { ac += e.deltaY; if (Math.abs(ac) >= 100) { ac = dir * .01; manual(dir); } }
-    ultEv = t;
+    // Mouse comum: deltas em linhas ou quebrados (4,000244 por clique do scroll). Cada evento é um passo.
+    if (e.deltaMode !== 0 || !Number.isInteger(e.deltaY)) { ultEv = 0; manual(dir); return; }
+    // Scroll já suavizado (BetterMouse, trackpad): muitos eventos pequenos para um passo só.
+    // O primeiro conta na hora; depois, só a distância que passar de cada 100 px conta outro.
+    // A cauda chega com pausas de até 300 ms entre eventos: pausa curta não é passo novo.
+    if (t - ultEv > 450 || dir !== sentido) { sentido = dir; total = 0; dados = 0; }
+    ultEv = t; total += Math.abs(e.deltaY);
+    while (dados < 1 || total > dados * 100 + 12) { dados++; manual(dir); }
   }, { passive: false });
 })();
 

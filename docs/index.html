@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BetterMouse: a rolagem do Windows no seu Mac</title>
-<meta name="description" content="App gratuito para Mac: rolagem suave com mouse comum, a mesma distância em todos os apps, cursor com velocidade fixa e botões voltar e avançar.">
+<title>BetterMouse: o scroll do Windows no seu Mac</title>
+<meta name="description" content="App gratuito para Mac: scroll suave com mouse comum, a mesma distância em todos os apps, cursor com velocidade fixa e botões voltar e avançar.">
 <meta name="theme-color" content="#38cfa1">
-<meta property="og:title" content="BetterMouse: a rolagem do Windows no seu Mac">
+<meta property="og:title" content="BetterMouse: o scroll do Windows no seu Mac">
 <meta property="og:description" content="Suave, previsível e com a mesma distância em todos os apps. Gratuito e de código aberto.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -46,7 +46,7 @@
 <main id="conteudo">
 <section class="abertura" id="inicio">
   <div class="abertura-texto">
-    <h1><span class="corte"><span>A rolagem</span></span> <span class="corte"><span>do Windows,</span></span> <span class="corte"><span>no seu Mac.</span></span></h1>
+    <h1><span class="corte"><span>O scroll</span></span> <span class="corte"><span>do Windows,</span></span> <span class="corte"><span>no seu Mac.</span></span></h1>
     <div class="abertura-acao">
       <p>Suave com um mouse comum. Igual em todos os apps.</p>
       <a class="botao" href="https://github.com/MarcoFilho1/bettermouse-macos/releases/latest/download/BetterMouse.zip"><svg aria-hidden="true"><use href="#baixar"/></svg>Baixar para macOS</a>
@@ -82,7 +82,7 @@
 </section>
 
 <section class="cena estilos-cena" id="recursos">
-  <div class="titulo"><h2 data-revela>Escolha como ela para.</h2><p>Quatro estilos. Três giros do scroll em cada um.</p></div>
+  <div class="titulo"><h2 data-revela>Escolha como ele para.</h2><p>Quatro estilos. Três giros do scroll em cada um.</p></div>
   <div class="pistas" id="pistas">
     <button type="button" class="pista" data-estilo="smooth"><b>Suave</b><span class="trilha"><i></i></span><span class="nota">começa rápido, para devagar</span></button>
     <button type="button" class="pista" data-estilo="extra"><b>Bem suave</b><span class="trilha"><i></i></span><span class="nota">desliza por mais tempo</span></button>
@@ -93,7 +93,7 @@
 </section>
 
 <section class="cena clique">
-  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de rolagem, clicar logo depois do scroll faz a conversa voltar. Aqui, não.</p></div>
+  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de scroll, clicar logo depois de usar o scroll faz a conversa voltar. Aqui, não.</p></div>
   <ol class="etapas" id="etapas" aria-hidden="true"><li>Scroll</li><li>Clique</li><li>Veja</li></ol>
   <div class="conversas" id="conversas" role="img" aria-label="Comparação: com o defeito, o clique depois do scroll faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
     <div class="conversa" data-caso="volta"><div class="conversa-nome">Com o defeito</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa voltou. O clique se perdeu.</div></div>
@@ -131,13 +131,13 @@
   <div class="titulo"><h2 data-revela>Do seu jeito, para cada aparelho.</h2></div>
   <div class="abas" role="tablist" aria-label="Páginas dos ajustes">
     <span class="aba-fundo" aria-hidden="true"></span>
-    <button role="tab" id="aba-rolagem" aria-controls="foto" aria-selected="true" data-img="rolagem">Rolagem</button>
+    <button role="tab" id="aba-rolagem" aria-controls="foto" aria-selected="true" data-img="rolagem">Scroll</button>
     <button role="tab" id="aba-cursor" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="cursor">Cursor</button>
     <button role="tab" id="aba-botoes" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="botoes">Botões</button>
     <button role="tab" id="aba-terminais" aria-controls="foto" aria-selected="false" tabindex="-1" data-img="terminais">Terminais</button>
   </div>
   <div class="fotos" id="foto" role="tabpanel" aria-labelledby="aba-rolagem">
-    <img class="ativa" data-img="rolagem" src="site/img/rolagem.webp" width="1560" height="1200" alt="Página Rolagem dos ajustes, com quatro estilos e uma prévia">
+    <img class="ativa" data-img="rolagem" src="site/img/rolagem.webp" width="1560" height="1200" alt="Página Scroll dos ajustes, com quatro estilos e uma prévia">
     <img data-img="cursor" src="site/img/cursor.webp" width="1560" height="1200" loading="lazy" alt="Página Cursor dos ajustes, com velocidade e aceleração">
     <img data-img="botoes" src="site/img/botoes.webp" width="1560" height="1200" loading="lazy" alt="Página Botões dos ajustes, com voltar e avançar">
     <img data-img="terminais" src="site/img/terminais.webp" width="1560" height="1200" loading="lazy" alt="Página Terminais dos ajustes, com a lista de apps">
@@ -168,9 +168,9 @@
   <div class="titulo"><h2 data-revela>Perguntas</h2></div>
   <div class="lista">
     <details><summary>Por que o macOS bloqueia o app na primeira vez?</summary><p>A verificação da Apple (notarização) exige uma conta paga de desenvolvedor, e o BetterMouse não tem essa conta. O código é aberto: você pode ler tudo e compilar o app você mesmo.</p></details>
-    <details><summary>O trackpad ou o Magic Mouse mudam?</summary><p>Não. A rolagem deles já é suave, e o BetterMouse não mexe nela.</p></details>
-    <details><summary>Por que ele pede a permissão de Acessibilidade?</summary><p>O macOS só deixa um app mudar a rolagem com essa permissão. O BetterMouse recebe só os eventos do scroll e dos botões do mouse.</p></details>
-    <details><summary>Posso usar junto com outro app de rolagem?</summary><p>Não é recomendado. Dois apps mudam o mesmo scroll, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
+    <details><summary>O trackpad ou o Magic Mouse mudam?</summary><p>Não. O scroll deles já é suave, e o BetterMouse não mexe nele.</p></details>
+    <details><summary>Por que ele pede a permissão de Acessibilidade?</summary><p>O macOS só deixa um app mudar o scroll com essa permissão. O BetterMouse recebe só os eventos do scroll e dos botões do mouse.</p></details>
+    <details><summary>Posso usar junto com outro app de scroll?</summary><p>Não é recomendado. Dois apps mudam o mesmo scroll, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
     <details><summary>Funciona em jogos, máquinas virtuais e telas remotas?</summary><p>A página pode andar demais nos programas que leem o scroll por linhas. Se isso acontecer, clique no ícone de setas e escolha <b>Pausar</b>.</p></details>
     <details><summary>Como desinstalo?</summary><p>Desligue <b>Abrir ao ligar o Mac</b>, se você ligou essa opção. Clique no ícone de setas e escolha <b>Sair</b>. Apague o BetterMouse da pasta Aplicativos e remova-o da lista de Acessibilidade.</p></details>
     <details><summary>Como compilo o app?</summary><p>Instale as Command Line Tools e execute no Terminal:</p><pre><code>git clone https://github.com/MarcoFilho1/bettermouse-macos.git

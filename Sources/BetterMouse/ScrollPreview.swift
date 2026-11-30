@@ -67,7 +67,7 @@ struct ScrollPreview: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            box(title: "Prévia: 3 passos da roda") {
+            box(title: "Prévia: 3 passos do scroll") {
                 TimelineView(.animation(paused: !playing)) { tl in
                     Color.clear.overlay(alignment: .top) {
                         VStack(spacing: 0) {
@@ -83,13 +83,13 @@ struct ScrollPreview: View {
                 Button("Ver de novo") { run() }.controlSize(.small)
             }
 
-            box(title: "Role aqui com o seu mouse") {
+            box(title: "Teste aqui com o seu scroll") {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(1...SampleText.count, id: \.self) { SampleText.row($0) }
                     }
                 }
-                .accessibilityLabel("Área para testar a rolagem com o mouse")
+                .accessibilityLabel("Área para testar o scroll do mouse")
             } footer: {
                 Text("Os ajustes valem na hora.").font(.caption).foregroundStyle(.secondary)
             }
