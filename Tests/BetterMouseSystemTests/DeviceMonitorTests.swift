@@ -1,3 +1,4 @@
+import IOKit.hid
 import Testing
 import BetterMouseCore
 @testable import BetterMouseSystem
@@ -22,3 +23,12 @@ import BetterMouseCore
     #expect(DeviceMonitor.key(vendorID: nil, productID: nil, serial: "")
             == DeviceKey(vendorID: 0, productID: 0, serial: nil))
 }
+
+    /// Privacidade: o app nunca pede as teclas de uma interface que junta mouse e teclado.
+    @Test func inputMatchesNeverIncludeKeys() {
+        for m in DeviceMonitor.inputMatches {
+            let page = m[kIOHIDElementUsagePageKey]
+            #expect([kHIDPage_GenericDesktop, kHIDPage_Button, kHIDPage_Consumer].contains(page))
+            if page != kHIDPage_Button { #expect(m[kIOHIDElementUsageKey] != nil) }
+        }
+    }

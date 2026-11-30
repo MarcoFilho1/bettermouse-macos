@@ -59,7 +59,7 @@ public enum ScrollClassifier {
         } else {
             return .passThrough   // delta zero
         }
-        if !settings.animated || (settings.modifiersSkipAnimation && (input.command || input.control || input.option)) {
+        if settings.modifiersSkipAnimation && (input.command || input.control || input.option) {
             // Só troca o sinal quando a direção do sistema difere da escolhida.
             let needsFlip = (settings.direction == .windows) == input.invertedFromDevice
             return needsFlip ? .flipOnly : .passThrough

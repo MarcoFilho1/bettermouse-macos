@@ -67,8 +67,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reapplyAllPointers() }
+            MainActor.assumeIsolated {
+                self?.monitor.retryFailedOpens()
+                self?.reapplyAllPointers()
+            }
         })
+        watchSession()
         // Aquece a consulta do app sob o cursor (a primeira chamada é mais lenta) antes do primeiro gesto.
         _ = TargetApp.bundleID(at: .zero)
         if !preview { permission.start() }
@@ -83,6 +87,35 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self?.settingsWindow?.snapshot(to: dir) { NSApp.terminate(nil) }
             }
         }
+    }
+
+    /// Abrir o app de novo (Finder, Spotlight) mostra os ajustes: o ícone da barra de menus pode estar escondido.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    private func watchSession() {
+        let center = NSWorkspace.shared.notificationCenter
+        func on(_ c: NotificationCenter, _ name: Notification.Name, _ run: @escaping @MainActor (AppController, String?) -> Void) {
+            observers.append(c.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let bundleID = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+                MainActor.assumeIsolated { if let self { run(self, bundleID) } }
+            })
+        }
+        // Troca rápida de usuário: o outro usuário recebe o cursor original.
+        on(center, NSWorkspace.sessionDidResignActiveNotification) { app, _ in
+            app.engine.stop()
+            app.pointer?.restoreAll()
+            app.appliedPointer.removeAll()
+        }
+        on(center, NSWorkspace.sessionDidBecomeActiveNotification) { app, _ in app.reapplyAllPointers() }
+        // Os Ajustes do Sistema podem regravar a velocidade do cursor: ao sair deles, grava a escolhida de novo.
+        on(center, NSWorkspace.didDeactivateApplicationNotification) { app, left in
+            if left == "com.apple.systempreferences" { app.reapplyAllPointers() }
+        }
+        // Tela desligada no meio da animação: o relógio de quadros pode parar; encerra o gesto.
+        on(.default, NSApplication.didChangeScreenParametersNotification) { app, _ in app.engine.stop() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -144,6 +177,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func permissionChanged() {
+        monitor.retryFailedOpens()
         statusItem?.refresh()
         settingsWindow?.refresh()
     }

@@ -134,8 +134,8 @@
   <h2>Você esquece que ele está aberto.</h2>
   <dl>
     <div><dt>Sem rede</dt><dd>O app não faz nenhuma conexão e não coleta nenhum dado.</dd></div>
-    <div><dt>Só o mouse</dt><dd>Ele recebe a roda e os botões do mouse. Ele não recebe o que você digita.</dd></div>
-    <div><dt>Leve</dt><dd>Usa cerca de 15 MB de memória e 0% de CPU em repouso.</dd></div>
+    <div><dt>Só o mouse</dt><dd>Ele recebe a roda e os botões do mouse. Ele não pede ao macOS as teclas que você digita.</dd></div>
+    <div><dt>Leve</dt><dd>Usa cerca de 20 MB de memória e 0% de CPU em repouso.</dd></div>
     <div><dt>Reversível</dt><dd>Ao pausar ou sair, o cursor volta à velocidade original.</dd></div>
   </dl>
 </section>
@@ -162,6 +162,7 @@
     <details><summary>O trackpad ou o Magic Mouse mudam?</summary><p>Não. A rolagem deles já é suave, e o BetterMouse não mexe nela.</p></details>
     <details><summary>Por que ele pede a permissão de Acessibilidade?</summary><p>O macOS só deixa um app mudar a rolagem com essa permissão. O BetterMouse recebe só os eventos da roda e dos botões do mouse.</p></details>
     <details><summary>Posso usar junto com outro app de rolagem?</summary><p>Não é recomendado. Dois apps mudam o mesmo giro da roda, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
+    <details><summary>Funciona em jogos, máquinas virtuais e telas remotas?</summary><p>Pode rolar demais nos programas que leem a roda por linhas. Se isso acontecer, clique no ícone de setas e escolha <b>Pausar</b>.</p></details>
     <details><summary>Como desinstalo?</summary><p>Desligue <b>Abrir ao ligar o Mac</b>, se você ligou essa opção. Clique no ícone de setas e escolha <b>Sair</b>. Apague o BetterMouse da pasta Aplicativos e remova-o da lista de Acessibilidade.</p></details>
     <details><summary>Como compilo o app?</summary><p>Instale as Command Line Tools e execute no Terminal:</p><pre><code>git clone https://github.com/MarcoFilho1/bettermouse-macos.git
 cd bettermouse-macos
