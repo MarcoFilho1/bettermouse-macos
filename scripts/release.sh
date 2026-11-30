@@ -1,13 +1,13 @@
 #!/bin/zsh
 # Gera o zip para a página de Releases do GitHub: app universal (Apple Silicon + Intel).
-# Saída: build/BetterMouse-<versão>.zip
+# Saída: build/BetterMouse.zip (nome fixo: o site e o README apontam para ele)
 #
 #   APP_VERSION=0.1.0 scripts/release.sh
 set -euo pipefail
 cd "${0:a:h}/.."
 APP_VERSION="${APP_VERSION:-0.1.0}"
 APP_VERSION="$APP_VERSION" scripts/build-app.sh --universal
-ZIP="build/BetterMouse-${APP_VERSION}.zip"
+ZIP="build/BetterMouse.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent build/BetterMouse.app "$ZIP"
 lipo -archs build/BetterMouse.app/Contents/MacOS/BetterMouse

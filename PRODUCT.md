@@ -4,7 +4,7 @@
 
 ## Platform
 
-macos (native app, AppKit + SwiftUI; no web surface)
+macos (native app, AppKit + SwiftUI). One web surface: the landing page in docs/ (GitHub Pages, plain HTML/CSS/JS, pt-BR, mode Persuade; icon green field, M PLUS Rounded 1c headings, Onest text; the demos run the same curves as the app)
 
 ## Users
 People who use a regular mouse (or a keyboard with scroll keys) on a Mac and miss how scrolling works on Windows: smooth, predictable, the same distance in every app. The app is public and used by people who never saw it, so copy must make sense on first contact.

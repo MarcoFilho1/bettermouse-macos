@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><b>Baixar para macOS</b></a> ·
+  <a href="https://marcofilho1.github.io/bettermouse-macos/">Site</a> ·
   <a href="#instalar">Instalar</a> ·
   <a href="#compilar-a-partir-do-código">Compilar</a> ·
   <a href="#english">English</a>
@@ -51,7 +52,7 @@ O BetterMouse resolve isso, e só isso, sem gastar bateria.
 
 ## Instalar
 
-1. Baixe o arquivo `BetterMouse-<versão>.zip` na página de [Releases](../../releases/latest).
+1. Baixe o arquivo `BetterMouse.zip` na página de [Releases](../../releases/latest).
 2. Abra o zip e arraste o **BetterMouse** para a pasta **Aplicativos**.
 3. Abra o BetterMouse.
 
