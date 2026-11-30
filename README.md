@@ -1,162 +1,153 @@
 <p align="center">
-  <img src="Resources/AppIcon-1024.png" width="128" alt="Ícone do BetterMouse">
+  <img src="Resources/AppIcon-1024.png" width="128" alt="BetterMouse icon">
 </p>
 
 <h1 align="center">BetterMouse</h1>
 
 <p align="center">
-  A rolagem do Windows no seu Mac: suave, previsível e com a mesma distância em todos os apps.<br>
-  Leve, gratuito e de código aberto.
+  Windows-style scrolling on your Mac: smooth, predictable, and the same distance in every app.<br>
+  Light, free and open source.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Baixar para macOS</b></a> ·
-  <a href="https://marcofilho1.github.io/bettermouse-macos/">Site</a> ·
-  <a href="#instalar">Instalar</a> ·
-  <a href="#compilar-a-partir-do-código">Compilar</a> ·
-  <a href="#english">English</a>
+  <a href="../../releases/latest"><b>Download for macOS</b></a> ·
+  <a href="https://marcofilho1.github.io/bettermouse-macos/?lang=en">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="README.pt-BR.md">Português</a>
 </p>
 
 <p align="center">
-  <img src="docs/images/rolagem.png" width="720" alt="Janela de ajustes do BetterMouse, página Rolagem, com os estilos e a prévia">
+  <img src="docs/images/rolagem.png" width="720" alt="BetterMouse settings window, Scroll page, with the styles and the preview">
 </p>
+
+> The app interface is in Brazilian Portuguese. This page gives the Portuguese labels where you need them.
 
 ---
 
-## Por que existe
+## Why it exists
 
-O macOS foi feito para o trackpad. Com um mouse comum, a roda pula de forma seca, cada app rola uma distância diferente e o cursor acelera de um jeito difícil de controlar. Os apps que corrigem isso podem trazer outros problemas: em alguns, um clique logo depois de rolar faz a conversa voltar para cima e o clique se perde.
+macOS was made for the trackpad. With a regular mouse, the wheel jumps, each app scrolls a different distance, and the cursor accelerates in a way that is hard to control. Apps that fix this can bring other problems: in some of them, a click right after scrolling makes a chat jump back and the click is lost.
 
-O BetterMouse resolve isso, e só isso, sem gastar bateria.
+BetterMouse fixes this, and only this, without draining your battery.
 
-## O que ele faz
+## What it does
 
-- **Rolagem suave**: cada passo da roda desliza, com o mesmo movimento em todos os apps. Escolha entre 4 estilos: Suave, Bem suave, Windows e Sem animação.
-- **Mesma distância em todo lugar**: um passo da roda anda as mesmas linhas no Chrome, no Finder e também no Terminal, que rola por linhas inteiras.
-- **Clique nunca perdido**: cada clique fecha a rolagem antes de chegar ao app. A página não volta para trás e o clique vale na hora.
-- **Direção do Windows**: a roda para baixo desce a página, sem mudar a rolagem natural do trackpad.
-- **Cursor com velocidade fixa**: velocidade escolhida para cada aparelho, com ou sem a aceleração do macOS.
-- **Voltar e avançar em todo app**: os botões laterais do mouse também funcionam no Safari, no Finder e em outros apps da Apple.
-- **Ajustes para cada aparelho**: o mouse e um teclado com teclas de rolagem têm ajustes separados. As mudanças valem na hora, com uma prévia ao vivo.
+- **Smooth scrolling**: each wheel step glides, with the same motion in every app. Choose from 4 styles: Smooth, Extra smooth, Windows and No animation.
+- **Same distance everywhere**: one wheel step moves the same number of lines in Chrome, in Finder, and in Terminal, which scrolls by whole lines.
+- **No lost clicks**: each click closes the scroll before it reaches the app. The page does not jump back and the click counts right away.
+- **Windows direction**: turning the wheel down moves down the page, without changing natural scrolling on the trackpad.
+- **Fixed cursor speed**: a chosen speed for each device, with or without macOS acceleration.
+- **Back and forward in every app**: the side buttons also work in Safari, Finder and other Apple apps.
+- **Settings per device**: a mouse and a keyboard with scroll keys have separate settings. Changes apply right away, with a live preview.
 
 <p align="center">
-  <img src="docs/images/ajuste-fino.png" width="360" alt="Ajuste fino da rolagem">
-  <img src="docs/images/terminais.png" width="360" alt="Lista de apps que rolam por linha">
+  <img src="docs/images/ajuste-fino.png" width="360" alt="Scrolling fine tuning">
+  <img src="docs/images/terminais.png" width="360" alt="List of apps that scroll by line">
 </p>
 
-## Requisitos
+## Requirements
 
-- macOS 14 (Sonoma) ou mais novo.
-- Mac com Apple Silicon ou Intel.
-- Um mouse com roda. O trackpad e o Magic Mouse continuam como estão.
+- macOS 14 (Sonoma) or newer.
+- A Mac with Apple Silicon or Intel.
+- A mouse with a wheel. The trackpad and Magic Mouse stay as they are.
 
-## Instalar
+## Install
 
-1. Baixe o arquivo `BetterMouse.zip` na página de [Releases](../../releases/latest).
-2. Abra o zip e arraste o **BetterMouse** para a pasta **Aplicativos**.
-3. Abra o BetterMouse.
+1. Download `BetterMouse.zip` from [Releases](../../releases/latest).
+2. Open the zip and drag **BetterMouse** to the **Applications** folder.
+3. Open BetterMouse.
 
-> **Na primeira vez, o macOS bloqueia o app.** O BetterMouse não tem a assinatura paga da Apple (notarização). Por isso, o macOS mostra "não foi possível verificar". Para liberar:
+> **The first time, macOS blocks the app.** BetterMouse does not have Apple's paid signature (notarization), so macOS says it could not verify the app. To allow it:
 >
-> 1. Feche o aviso.
-> 2. Abra **Ajustes do Sistema › Privacidade e Segurança**.
-> 3. Role até a mensagem sobre o BetterMouse e clique em **Abrir Mesmo Assim**.
-> 4. Confirme com a sua senha.
+> 1. Close the warning.
+> 2. Open **System Settings › Privacy & Security**.
+> 3. Find the message about BetterMouse and click **Open Anyway**.
+> 4. Confirm with your password.
 >
-> O código está todo aqui. Se preferir, [compile você mesmo](#compilar-a-partir-do-código).
+> All the code is here. If you prefer, [build it yourself](#build-from-source).
 
-### Dar a permissão de Acessibilidade
+### Give Accessibility permission
 
-O BetterMouse precisa da permissão de **Acessibilidade** para receber os eventos da roda e dos botões. Na primeira vez, a janela de ajustes abre na página **Geral** com um botão para isso.
+BetterMouse needs the **Accessibility** permission to receive wheel and button events. The first time, the settings window opens on the **Geral** (General) page, with a button for this.
 
-1. Clique em **Abrir Ajustes do Sistema…**.
-2. Ligue o **BetterMouse** na lista da Acessibilidade.
+1. Click **Abrir Ajustes do Sistema…** (Open System Settings).
+2. Turn on **BetterMouse** in the Accessibility list.
 
-O app começa a funcionar sozinho, sem reiniciar. O ícone de setas aparece na barra de menus.
+The app starts working by itself, with no restart. The arrows icon appears in the menu bar.
 
-## Usar
+## Use
 
-Clique no ícone de setas na barra de menus:
+Click the arrows icon in the menu bar:
 
-- **Abrir ajustes…**: escolha o aparelho no topo da barra lateral e ajuste cada página.
-  - **Rolagem**: estilo, distância de cada passo, direção e ajuste fino.
-  - **Terminais**: apps que rolam por linha inteira, como o Terminal. A distância fica igual à dos outros apps.
-  - **Cursor**: velocidade fixa e aceleração.
-  - **Botões**: voltar e avançar nos apps da Apple.
-  - **Geral**: permissão, pausa e abrir ao ligar o Mac.
-- **Pausar**: devolve tudo ao padrão do macOS até você retomar.
+- **Abrir ajustes…** (Open settings): choose the device at the top of the sidebar and adjust each page.
+  - **Scroll**: style, distance of each step, direction and fine tuning.
+  - **Terminais** (Terminals): apps that scroll by whole lines, such as Terminal. The distance matches the other apps.
+  - **Cursor**: fixed speed and acceleration.
+  - **Botões** (Buttons): back and forward in Apple apps.
+  - **Geral** (General): permission, pause and open at login.
+- **Pausar** (Pause): returns everything to the macOS default until you resume.
 
-## Privacidade e desempenho
+## Privacy and performance
 
-- **Sem rede**: o app não faz nenhuma conexão. Ele não coleta nenhum dado.
-- **Só mouse**: o app recebe só os eventos da roda e dos botões do mouse. Ele não pede ao macOS as teclas que você digita, nem em teclados que também têm um mouse.
-- **Leve**: cerca de 20 MB de memória e 0% de CPU em repouso. A animação só roda enquanto a página rola.
-- **Reversível**: ao sair, pausar ou fechar com `kill`, o app devolve a velocidade original do cursor. Se o app parar de repente, ele guarda a velocidade original e a devolve na próxima vez que você sair ou pausar. Desconectar o mouse ou reiniciar o Mac também devolve o padrão do macOS.
+- **No network**: the app makes no connections and collects no data.
+- **Mouse only**: the app only receives wheel and mouse button events. It does not ask macOS for the keys you type, even on keyboards that also act as a mouse.
+- **Light**: about 20 MB of memory and 0% CPU when idle. The animation only runs while the page moves.
+- **Reversible**: when you quit, pause or `kill` the app, it restores the original cursor speed. If the app stops suddenly, it keeps the original speed and restores it the next time you quit or pause. Disconnecting the mouse or restarting the Mac also restores the macOS default.
 
-## Desinstalar
+## Uninstall
 
-1. Se você ligou **Abrir ao ligar o Mac**, desligue essa opção em **Abrir ajustes… › Geral**.
-2. Clique no ícone de setas e escolha **Sair**. O cursor volta à velocidade original.
-3. Apague o **BetterMouse** da pasta Aplicativos.
-4. Em **Ajustes do Sistema › Privacidade e Segurança › Acessibilidade**, selecione o BetterMouse e clique em **–**.
-5. Opcional: para apagar os ajustes, execute no Terminal:
+1. If you turned on **Abrir ao ligar o Mac** (Open at login), turn it off in **Abrir ajustes… › Geral**.
+2. Click the arrows icon and choose **Sair** (Quit). The cursor returns to its original speed.
+3. Delete **BetterMouse** from the Applications folder.
+4. In **System Settings › Privacy & Security › Accessibility**, select BetterMouse and click **–**.
+5. Optional: to delete the settings, run in Terminal:
 
    ```sh
    defaults delete dev.marcofilho.bettermouse
    ```
 
-## Compilar a partir do código
+## Build from source
 
-Você não precisa do Xcode. As Command Line Tools bastam (Swift 6).
+You do not need Xcode. The Command Line Tools are enough (Swift 6).
 
 ```sh
-xcode-select --install          # se ainda não tiver as Command Line Tools
+xcode-select --install          # if you do not have the Command Line Tools yet
 git clone https://github.com/MarcoFilho1/bettermouse-macos.git
 cd bettermouse-macos
-scripts/test.sh                 # testes
-scripts/build-app.sh            # gera build/BetterMouse.app
+scripts/test.sh                 # tests
+scripts/build-app.sh            # creates build/BetterMouse.app
 open build/BetterMouse.app
 ```
 
-- `scripts/build-app.sh --universal` gera o app para Apple Silicon e Intel. `scripts/release.sh` gera o zip da página de Releases.
-- Sem um certificado, o script usa a assinatura ad hoc (`-`). Escolha outro certificado com `SIGN_IDENTITY="Seu certificado" scripts/build-app.sh`.
+- `scripts/build-app.sh --universal` builds for Apple Silicon and Intel. `scripts/release.sh` creates the zip for the Releases page.
+- Without a certificate, the script uses the ad hoc signature (`-`). Choose another one with `SIGN_IDENTITY="Your certificate" scripts/build-app.sh`.
 
-> **CUIDADO:** com a assinatura ad hoc, cada compilação nova é um app diferente para o macOS. A chave da Acessibilidade continua ligada, mas não vale mais. Depois de compilar de novo, remova o BetterMouse da lista da Acessibilidade com **–** e adicione-o outra vez.
+> **CAUTION:** with the ad hoc signature, macOS sees each new build as a different app. The Accessibility switch stays on but no longer works. After each new build, remove BetterMouse from the Accessibility list with **–** and add it again.
 
-### Como funciona
+### How it works
 
-- Um *event tap* de sessão recebe os eventos da roda e dos botões do mouse.
-- Cada passo da roda vira um destino. Um animador de dois filtros em série (o estilo Suave) ou a curva de rolagem do Chromium no Windows (o estilo Windows) leva a página até lá, quadro a quadro, com um `CADisplayLink` que só existe durante a animação.
-- Os eventos saem com as fases de gesto (`began`, `changed`, `ended`), como os do trackpad. Todo clique envia o `ended` antes de seguir. Isso evita a página voltar e o clique perdido.
-- Nos apps da lista de terminais, o app só envia eventos de linhas inteiras, para a distância ficar igual.
-- A velocidade do cursor usa as propriedades HID do aparelho (`HIDPointerResolution` e a aceleração), com os mesmos valores do LinearMouse.
+- A session *event tap* receives wheel and mouse button events.
+- Each wheel step becomes a target. An animator with two filters in series (the Smooth styles) or the Chromium for Windows scroll curve (the Windows style) takes the page there frame by frame, with a `CADisplayLink` that only exists during the animation.
+- Events go out with gesture phases (`began`, `changed`, `ended`), like those of a trackpad. Every click sends `ended` first. This is what prevents the jump back and the lost click.
+- In the apps on the terminal list, the app only sends whole-line events, so the distance matches.
+- Cursor speed uses the device's HID properties (`HIDPointerResolution` and acceleration), with the same values as LinearMouse.
 
-## Limitações
+## Limitations
 
-- O app não tem a notarização da Apple. Veja [Instalar](#instalar).
-- A interface está só em português.
-- Jogos, máquinas virtuais e telas remotas que leem a roda por linhas podem rolar demais. Use **Pausar** nesses casos.
-- O trackpad e o Magic Mouse não mudam. A rolagem deles já é suave.
+- The app is not notarized by Apple. See [Install](#install).
+- The interface is in Brazilian Portuguese only.
+- Games, virtual machines and remote desktops that read the wheel by lines may scroll too far. Use **Pausar** (Pause) in those cases.
+- The trackpad and Magic Mouse do not change. Their scrolling is already smooth.
 
-## Créditos e licença
+## Credits and license
 
-O BetterMouse usa a licença [MIT](LICENSE).
+BetterMouse uses the [MIT](LICENSE) license.
 
-- Partes da emissão de eventos e do ajuste do cursor vêm do [LinearMouse](https://github.com/linearmouse/linearmouse) (MIT).
-- O estilo Windows reproduz a curva de rolagem do [Chromium](https://chromium.googlesource.com/chromium/src) (BSD-3).
-- As declarações de IOKit vêm do WebKit (BSD-2).
+- Parts of the event posting and cursor code come from [LinearMouse](https://github.com/linearmouse/linearmouse) (MIT).
+- The Windows style reproduces the scroll curve of [Chromium](https://chromium.googlesource.com/chromium/src) (BSD-3).
+- The IOKit declarations come from WebKit (BSD-2).
 
-Os textos completos estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The full texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-O nome BetterMouse não tem relação com outros produtos de nome parecido.
-
----
-
-## English
-
-**BetterMouse** brings Windows-style wheel scrolling to the Mac. Scrolling is smooth, with the same distance in every app, Terminal included. A click right after scrolling never gets lost. You can set a fixed cursor speed for each device, and the back/forward side buttons also work in Safari and Finder. It's a small menu bar app: no network, about 20 MB of memory, 0% CPU when idle. MIT licensed.
-
-- **Download:** get the zip from [Releases](../../releases/latest) and move the app to Applications. The app is not notarized, so the first time, open **System Settings › Privacy & Security** and click **Open Anyway**. Then turn on BetterMouse under **Accessibility**.
-- **Build:** run `scripts/build-app.sh`. It needs only the Command Line Tools (Swift 6), not Xcode.
-- **Requirements:** macOS 14 or newer, on Apple Silicon or Intel.
-- **Language:** the interface is in Brazilian Portuguese.
+The name BetterMouse is not related to other products with a similar name.
