@@ -180,7 +180,7 @@ const palco = $('#palco');
   $$('.girar').forEach(b => b.addEventListener('click', () => manual(+b.dataset.dir)));
   /* Roda de verdade: só depois do botão, para nunca prender a rolagem da página. */
   const testar = $('#testar');
-  const modo = on => { palco.classList.toggle('ativo', on); testar.setAttribute('aria-pressed', on); testar.textContent = T(on ? 'Deslize sobre as janelas (Esc sai)' : 'Testar com o meu mouse'); };
+  const modo = on => { palco.classList.toggle('ativo', on); testar.setAttribute('aria-pressed', on); testar.textContent = T(on ? 'Use o scroll sobre as janelas (Esc sai)' : 'Testar com o meu scroll'); };
   let entrou = false, ac = 0, ultEv = 0;
   testar.addEventListener('click', () => { ligado = !ligado; entrou = false; modo(ligado); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && ligado) { ligado = false; modo(false); } });

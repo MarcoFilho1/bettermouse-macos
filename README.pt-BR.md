@@ -25,7 +25,7 @@
 
 ## Por que existe
 
-O macOS foi feito para o trackpad. Com um mouse comum, o scroll pula de forma seca, cada app anda uma distância diferente e o cursor acelera de um jeito difícil de controlar. Os apps que corrigem isso podem trazer outros problemas: em alguns, um clique logo depois de deslizar faz a conversa voltar para cima e o clique se perde.
+O macOS foi feito para o trackpad. Com um mouse comum, o scroll pula de forma seca, cada app anda uma distância diferente e o cursor acelera de um jeito difícil de controlar. Os apps que corrigem isso podem trazer outros problemas: em alguns, um clique logo depois do scroll faz a conversa voltar para cima e o clique se perde.
 
 O BetterMouse resolve isso, e só isso, sem gastar bateria.
 

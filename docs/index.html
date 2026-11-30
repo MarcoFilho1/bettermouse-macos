@@ -56,7 +56,7 @@
 </section>
 
 <section class="cena comparar" id="comparar">
-  <h2 data-revela>O mesmo giro, dois resultados.</h2>
+  <h2 data-revela>O mesmo scroll, dois resultados.</h2>
   <div class="palco" id="palco" tabindex="-1">
     <figure class="janela" data-lado="mac">
       <figcaption><b>Sem o BetterMouse</b></figcaption>
@@ -75,7 +75,7 @@
     </figure>
   </div>
   <div class="controles">
-    <button class="secundario" type="button" id="testar" aria-pressed="false">Testar com o meu mouse</button>
+    <button class="secundario" type="button" id="testar" aria-pressed="false">Testar com o meu scroll</button>
     <button class="secundario leve" type="button" id="pausar">Pausar</button>
     <p class="miudo">Simulação no navegador.</p>
   </div>
@@ -93,9 +93,9 @@
 </section>
 
 <section class="cena clique">
-  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de rolagem, clicar logo depois de deslizar faz a conversa voltar. Aqui, não.</p></div>
-  <ol class="etapas" id="etapas" aria-hidden="true"><li>Deslize</li><li>Clique</li><li>Veja</li></ol>
-  <div class="conversas" id="conversas" role="img" aria-label="Comparação: com o defeito, o clique depois de deslizar faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
+  <div class="titulo"><h2 data-revela>O clique vale na hora.</h2><p>Em alguns apps de rolagem, clicar logo depois do scroll faz a conversa voltar. Aqui, não.</p></div>
+  <ol class="etapas" id="etapas" aria-hidden="true"><li>Scroll</li><li>Clique</li><li>Veja</li></ol>
+  <div class="conversas" id="conversas" role="img" aria-label="Comparação: com o defeito, o clique depois do scroll faz a conversa voltar e se perde. Com o BetterMouse, a conversa fica parada e o clique seleciona a mensagem.">
     <div class="conversa" data-caso="volta"><div class="conversa-nome">Com o defeito</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa voltou. O clique se perdeu.</div></div>
     <div class="conversa" data-caso="fica"><div class="conversa-nome">Com o BetterMouse</div><div class="conversa-tela"><div class="mensagens"></div><svg class="ponteiro"><use href="#seta"/></svg></div><div class="veredito">A conversa ficou. O clique valeu.</div></div>
   </div>
@@ -170,7 +170,7 @@
     <details><summary>Por que o macOS bloqueia o app na primeira vez?</summary><p>A verificação da Apple (notarização) exige uma conta paga de desenvolvedor, e o BetterMouse não tem essa conta. O código é aberto: você pode ler tudo e compilar o app você mesmo.</p></details>
     <details><summary>O trackpad ou o Magic Mouse mudam?</summary><p>Não. A rolagem deles já é suave, e o BetterMouse não mexe nela.</p></details>
     <details><summary>Por que ele pede a permissão de Acessibilidade?</summary><p>O macOS só deixa um app mudar a rolagem com essa permissão. O BetterMouse recebe só os eventos do scroll e dos botões do mouse.</p></details>
-    <details><summary>Posso usar junto com outro app de rolagem?</summary><p>Não é recomendado. Dois apps mudam o mesmo giro do scroll, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
+    <details><summary>Posso usar junto com outro app de rolagem?</summary><p>Não é recomendado. Dois apps mudam o mesmo scroll, e o resultado fica errado. Feche o outro app antes de abrir o BetterMouse.</p></details>
     <details><summary>Funciona em jogos, máquinas virtuais e telas remotas?</summary><p>A página pode andar demais nos programas que leem o scroll por linhas. Se isso acontecer, clique no ícone de setas e escolha <b>Pausar</b>.</p></details>
     <details><summary>Como desinstalo?</summary><p>Desligue <b>Abrir ao ligar o Mac</b>, se você ligou essa opção. Clique no ícone de setas e escolha <b>Sair</b>. Apague o BetterMouse da pasta Aplicativos e remova-o da lista de Acessibilidade.</p></details>
     <details><summary>Como compilo o app?</summary><p>Instale as Command Line Tools e execute no Terminal:</p><pre><code>git clone https://github.com/MarcoFilho1/bettermouse-macos.git
